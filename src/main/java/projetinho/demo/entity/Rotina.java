@@ -35,6 +35,11 @@ public class Rotina {
 
     private String empresaNome;
 
+    @Column(length = 300)
+    private String palavrasChave; // Filtro extra opcional (ex: dividendos, selic, IA)
+
+    private Integer periodoDias = 1; // 1 = últimas 24h, 7 = últimos 7 dias
+
     private LocalDateTime ultimaExecucao;
 
     private LocalDateTime criadoEm;
@@ -147,6 +152,22 @@ public class Rotina {
 
     public void setEmpresaNome(String empresaNome) {
         this.empresaNome = empresaNome;
+    }
+
+    public String getPalavrasChave() {
+        return palavrasChave;
+    }
+
+    public void setPalavrasChave(String palavrasChave) {
+        this.palavrasChave = palavrasChave;
+    }
+
+    public Integer getPeriodoDias() {
+        return periodoDias != null && periodoDias > 0 ? periodoDias : 1;
+    }
+
+    public void setPeriodoDias(Integer periodoDias) {
+        this.periodoDias = (periodoDias != null && periodoDias > 0) ? periodoDias : 1;
     }
 
     public LocalDateTime getUltimaExecucao() {

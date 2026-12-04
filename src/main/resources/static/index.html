@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=11" />
+  <link rel="stylesheet" href="/styles.css?v=19" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -34,18 +34,6 @@
         <button id="tab-auth-register" class="auth-tab" type="button">Criar Conta</button>
       </div>
 
-      <button id="btn-google-login" class="btn-google" type="button">
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-        </svg>
-        <span>Continuar com Google</span>
-      </button>
-
-      <div class="auth-divider"><span>ou com e-mail e senha</span></div>
-
       <form id="form-auth" autocomplete="on">
         <div id="auth-nome-group" class="field-group hidden">
           <label class="field-label" for="auth-nome">Seu nome</label>
@@ -66,195 +54,104 @@
 
         <button id="btn-auth-submit" class="btn-auth-submit" type="submit">Entrar na Conta</button>
       </form>
-
-      <p class="auth-note">Sua sessão fica salva automaticamente neste dispositivo.</p>
     </div>
   </div>
 
-  <div id="app-layout" class="layout hidden">
-    <!-- Sidebar esquerda estilo Arcadia -->
-    <aside class="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3zM5 9.8l6 3.4v6.5l-6-3.3V9.8zm14 6.6l-6 3.3v-6.5l6-3.4v6.6z" />
-          </svg>
-        </div>
-        <span class="brand-name">NEXUS K</span>
-      </div>
-
-      <nav class="sidebar-nav" aria-label="Navegação principal">
-        <button class="nav-item active" data-nav="dashboard" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-            <rect x="14" y="14" width="7" height="7" rx="1.5" />
-          </svg>
-          <span>Dashboard</span>
-        </button>
-
-        <button class="nav-item" data-nav="acoes" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
-            <polyline points="16 7 22 7 22 13" />
-          </svg>
-          <span>Ações</span>
-          <span id="nav-count-acoes" class="nav-badge mono">0</span>
-        </button>
-
-        <button class="nav-item" data-nav="rotinas" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          <span>Rotinas</span>
-          <span id="nav-count-rotinas" class="nav-badge mono">0</span>
-        </button>
-
-        <button class="nav-item" data-nav="comparador" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-            <line x1="7" y1="7" x2="7.01" y2="7" />
-          </svg>
-          <span>Comparador</span>
-          <span id="nav-count-comparador" class="nav-badge mono">0</span>
-        </button>
-
-        <button class="nav-item" data-nav="catalogo" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="6" width="20" height="12" rx="4" />
-            <path d="M6 12h4" /><path d="M8 10v4" />
-            <circle cx="15.5" cy="11" r="0.8" fill="currentColor" />
-            <circle cx="17.5" cy="13" r="0.8" fill="currentColor" />
-          </svg>
-          <span>Catálogo</span>
-          <span id="nav-count-all" class="nav-badge mono">0</span>
-        </button>
-
-        <button class="nav-item" data-nav="financas" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-            <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-            <path d="M18 12a2 2 0 0 0 0 4h4v-4z" />
-          </svg>
-          <span>Finanças</span>
-          <span id="nav-count-financas" class="nav-badge mono">0</span>
-        </button>
-
-        <button id="nav-item-admin" class="nav-item hidden" data-nav="admin" type="button">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          <span>Usuários</span>
-          <span id="nav-count-usuarios" class="nav-badge mono">0</span>
-        </button>
-      </nav>
-
-      <!-- Lista lateral: Maiores Lucros (como Online Friends no Arcadia) -->
-      <div class="sidebar-section">
-        <span class="sidebar-section-title">Maiores Lucros</span>
-        <div id="sidebar-top-profits" class="sidebar-mini-list"></div>
-      </div>
-
-      <!-- Rodapé da sidebar -->
-      <div class="sidebar-footer">
-        <div id="profile-avatar" class="profile-avatar">NK</div>
-        <div class="profile-info">
-          <span id="profile-name" class="profile-name">Usuário</span>
-          <span id="status-api" class="status-inline status-pending">
-            <span class="status-dot"></span>
-            <span class="status-text">Conectando...</span>
-          </span>
-        </div>
-        <button id="btn-logout" class="btn-logout" type="button" title="Sair da conta">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
-        </button>
-      </div>
-    </aside>
-
-    <!-- Conteúdo principal -->
+  <!-- ================= LAYOUT PRINCIPAL (SEM SIDEBAR — DOCK INFERIOR GLOBAL) ================= -->
+  <div id="app-layout" class="layout layout-dock hidden">
     <div class="content-area">
-      <!-- Topbar -->
+      <!-- Topbar limpa -->
       <header class="topbar">
+        <div class="topbar-brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3zM5 9.8l6 3.4v6.5l-6-3.3V9.8zm14 6.6l-6 3.3v-6.5l6-3.4v6.6z" />
+            </svg>
+          </div>
+          <span class="brand-name">NEXUS K</span>
+        </div>
+
         <div class="search-pill">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-          <input
-            id="input-busca"
-            type="text"
-            placeholder="Buscar jogos ou número do lote..."
-            autocomplete="off"
-          />
+          <input id="input-busca" type="text" placeholder="Buscar no painel..." autocomplete="off" />
         </div>
 
         <div class="topbar-pills">
-          <button id="btn-api-info" class="icon-circle-btn" type="button" title="Contrato da API">
+          <button id="btn-api-info" class="icon-circle-btn hidden" type="button" title="Contrato da API">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="16 18 22 12 16 6" />
               <polyline points="8 6 2 12 8 18" />
             </svg>
           </button>
 
-          <button id="btn-recarregar" class="icon-circle-btn" type="button" title="Recarregar dados">
+          <button id="btn-recarregar" class="icon-circle-btn" type="button" title="Atualizar dados">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
               <polyline points="21 3 21 9 15 9" />
             </svg>
           </button>
 
-          <button id="btn-novo-jogo" class="btn-cta-white" type="button">
+          <button id="btn-novo-jogo" class="btn-cta-white hidden" type="button">
             <span>+ Novo Item</span>
           </button>
 
-          <button id="btn-logout-mobile" class="icon-circle-btn mobile-only-btn" type="button" title="Sair da conta">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
+          <div class="topbar-user-pill">
+            <div id="profile-avatar" class="profile-avatar">NK</div>
+            <div class="profile-info">
+              <span id="profile-name" class="profile-name">Usuário</span>
+              <span id="status-api" class="status-inline status-ok">
+                <span class="status-dot"></span>
+                <span class="status-text">Online</span>
+              </span>
+            </div>
+            <button id="btn-logout" class="btn-logout" type="button" title="Sair da conta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
 
       <main class="main-scroll">
-        <!-- ================= DASHBOARD / HOME: MERCADO EM TEMPO REAL ================= -->
+        <!-- ================= DASHBOARD / HOME ================= -->
         <section id="dashboard-market-view" class="market-view">
           <div class="market-topbar">
             <div>
-              <h2 class="market-title">Mercado em Tempo Real</h2>
-              <p class="market-subtitle">Dólar, Ibovespa, Criptomoedas e principais notícias financeiras</p>
+              <h2 class="market-title">Dashboard</h2>
+              <p class="market-subtitle">Mercados globais, cotações em tempo real, notícias 24h e agenda econômica</p>
             </div>
             <span class="live-badge"><span class="live-dot"></span> Ao vivo</span>
           </div>
 
-          <!-- 3 Mini-gráficos em tempo real (Dólar, Ibovespa, Bitcoin) -->
+          <!-- Faixa ao vivo de cotações (Ticker Tape) -->
+          <div class="ticker-tape-card">
+            <div id="tv-ticker-tape" class="tv-ticker-slot"></div>
+          </div>
+
+          <!-- 3 Mini-gráficos compactos -->
           <div class="mini-charts-grid">
-            <div class="tv-mini-card">
+            <div class="tv-mini-card compact-mini">
               <div id="tv-mini-dolar" class="tv-mini-slot"></div>
             </div>
-            <div class="tv-mini-card">
+            <div class="tv-mini-card compact-mini">
               <div id="tv-mini-ibov" class="tv-mini-slot"></div>
             </div>
-            <div class="tv-mini-card">
+            <div class="tv-mini-card compact-mini">
               <div id="tv-mini-btc" class="tv-mini-slot"></div>
             </div>
           </div>
 
-          <!-- Gráfico Interativo + Notícias do Mercado -->
+          <!-- Visão Limpa de Ativo + Notícias das Últimas 24h (máx. 6) -->
           <div class="market-main-grid">
             <div class="market-chart-panel">
               <div class="market-panel-head">
-                <h3 class="panel-subtitle">Gráfico Interativo</h3>
+                <h3 class="panel-subtitle">Visão do Mercado</h3>
                 <div class="market-asset-tabs" role="tablist">
                   <button class="asset-tab active" data-symbol="FX_IDC:USDBRL" type="button">Dólar</button>
                   <button class="asset-tab" data-symbol="BMFBOVESPA:IBOV" type="button">Ibovespa</button>
@@ -263,18 +160,39 @@
                   <button class="asset-tab" data-symbol="BINANCE:SOLUSDT" type="button">Solana</button>
                 </div>
               </div>
-              <div id="tv-main-chart" class="tv-main-slot"></div>
+              <div id="tv-main-chart" class="tv-main-slot tv-clean-slot"></div>
             </div>
 
             <aside class="market-news-panel">
               <div class="market-panel-head">
-                <h3 class="panel-subtitle">Notícias do Mercado</h3>
+                <div>
+                  <h3 class="panel-subtitle">Notícias (Últimas 24h)</h3>
+                </div>
                 <button id="btn-reload-news" class="btn-mini" type="button">↻ Atualizar</button>
               </div>
-              <div id="market-news-list" class="news-list">
-                <div class="cat-empty">Carregando notícias do mercado...</div>
+              <div id="market-news-list" class="news-list news-list-compact">
+                <div class="cat-empty">Carregando notícias de hoje...</div>
               </div>
             </aside>
+          </div>
+
+          <!-- Segunda linha do Dashboard: Mercados Globais + Calendário Econômico (BR & EUA) -->
+          <div class="market-bottom-grid">
+            <div class="market-chart-panel">
+              <div class="market-panel-head">
+                <h3 class="panel-subtitle">Mercados Globais & Commodities</h3>
+                <span class="rotina-template-badge">Bolsas • Moedas • Cripto</span>
+              </div>
+              <div id="tv-market-overview" class="tv-bottom-slot"></div>
+            </div>
+
+            <div class="market-chart-panel">
+              <div class="market-panel-head">
+                <h3 class="panel-subtitle">Mapa de Calor do Mercado</h3>
+                <span class="rotina-template-badge">S&amp;P 500 • Ao vivo</span>
+              </div>
+              <div id="tv-economic-calendar" class="tv-bottom-slot"></div>
+            </div>
           </div>
 
           <!-- Briefings das Rotinas marcadas para aparecer na Home -->
@@ -290,12 +208,12 @@
           </div>
         </section>
 
-        <!-- ================= MINHAS AÇÕES: GRÁFICOS PERSONALIZADOS ================= -->
+        <!-- ================= MINHAS AÇÕES (GRÁFICOS COMPACTOS) ================= -->
         <section id="acoes-view" class="market-view hidden">
           <div class="market-topbar">
             <div>
-              <h2 class="market-title">Minhas Ações</h2>
-              <p class="market-subtitle">Escolha quais ações adicionar para acompanhar em tempo real</p>
+              <h2 class="market-title">Ações</h2>
+              <p class="market-subtitle">Acompanhe os gráficos das ações escolhidas por você</p>
             </div>
             <div class="acoes-actions">
               <span class="live-badge"><span class="live-dot"></span> Ao vivo</span>
@@ -305,67 +223,266 @@
 
           <div id="acoes-empty-state" class="empty-state hidden">
             <h2>Nenhuma ação adicionada</h2>
-            <p>Clique em <strong>+ Adicionar Ação</strong> ou escolha uma das sugestões abaixo para começar.</p>
+            <p>Clique em <strong>+ Adicionar Ação</strong> ou escolha uma das sugestões abaixo.</p>
             <div id="acoes-empty-suggestions" class="acoes-empty-suggestions"></div>
           </div>
 
-          <!-- Mini-gráficos das ações escolhidas pelo usuário -->
           <div id="acoes-mini-grid" class="acoes-mini-grid"></div>
 
-          <!-- Gráfico Interativo das ações escolhidas -->
           <div id="acoes-main-panel" class="acoes-main-panel">
             <div class="market-panel-head">
-              <h3 class="panel-subtitle">Gráfico Interativo</h3>
+              <h3 class="panel-subtitle">Visão Detalhada</h3>
               <div id="acoes-asset-tabs" class="market-asset-tabs" role="tablist"></div>
             </div>
-            <div id="tv-acoes-main-chart" class="tv-main-slot"></div>
+            <div id="tv-acoes-main-chart" class="tv-main-slot tv-clean-slot"></div>
           </div>
         </section>
 
-        <!-- ================= VISÃO ROTINAS (Briefings e Comparação Ibovespa) ================= -->
+        <!-- ================= NOVA TELA: CARTEIRA DE INVESTIMENTOS ================= -->
+        <section id="carteira-view" class="financas-view hidden">
+          <div class="financas-topbar">
+            <div>
+              <h2 class="financas-title">Minha Carteira</h2>
+              <p class="financas-subtitle">Ações BR, Stocks EUA, Cripto e Tesouro/CDI com preço médio, cotação atual e preço teto</p>
+            </div>
+            <div class="financas-actions">
+              <button id="btn-carteira-cotacoes" class="btn-mini" type="button">↻ Atualizar Cotações</button>
+              <button id="btn-novo-ativo" class="btn-cta-white" type="button">+ Novo Ativo</button>
+            </div>
+          </div>
+
+          <!-- 5 KPIs da Carteira (com Metas editável) -->
+          <div class="kpi-grid kpi-grid-5">
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Patrimônio Atual</span></div>
+              <strong id="cart-patrimonio" class="kpi-value mono">R$ 0,00</strong>
+              <span id="cart-patrimonio-sub" class="kpi-sub">0 ativos na carteira</span>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Total Investido</span></div>
+              <strong id="cart-investido" class="kpi-value mono">R$ 0,00</strong>
+              <span class="kpi-sub">Custo pelo preço médio</span>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Lucro / Prejuízo</span></div>
+              <strong id="cart-lucro" class="kpi-value mono positive">R$ 0,00</strong>
+              <span id="cart-lucro-pct" class="kpi-sub">0,0% de retorno</span>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Alertas Preço Teto</span></div>
+              <strong id="cart-alertas" class="kpi-value mono">0</strong>
+              <span id="cart-alertas-sub" class="kpi-sub">Nenhum ativo no teto</span>
+            </article>
+            <article class="kpi-card kpi-meta-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Meta</span>
+                <button id="btn-editar-meta-patrimonio" class="btn-pencil" type="button" title="Editar meta em R$">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                </button>
+              </div>
+              <strong id="cart-meta-valor" class="kpi-value mono">R$ 100.000</strong>
+              <div class="cat-bar-track" style="height:5px;">
+                <div id="cart-meta-bar" class="cat-bar-fill" style="width:0%;background:var(--emerald);"></div>
+              </div>
+              <span id="cart-meta-pct" class="kpi-sub">Faltam 100%</span>
+              <span id="cart-meta-tempo" class="meta-tempo-sub mono">Aporte R$ 1.750/mês</span>
+            </article>
+          </div>
+
+          <!-- Painel Metodologia (Donut) + Norte de Aporte Inteligente -->
+          <div class="carteira-analytics-grid">
+            <div class="financas-panel">
+              <div class="financas-panel-head">
+                <div>
+                  <h3 class="panel-subtitle">Balanceamento da Carteira</h3>
+                  <p id="cart-balance-status" class="market-subtitle">Analisando distribuição...</p>
+                </div>
+              </div>
+              <div class="donut-layout">
+                <div id="cart-donut-chart" class="donut-wrap"></div>
+                <div id="cart-alocacao-lista" class="alocacao-lista"></div>
+              </div>
+            </div>
+
+            <div class="financas-panel">
+              <div class="financas-panel-head">
+                <div>
+                  <h3 class="panel-subtitle">Onde Aportar Este Mês</h3>
+                  <p class="market-subtitle">Direciona o aporte apenas para o que falta rebalancear</p>
+                </div>
+                <div class="aporte-inline-input">
+                  <span class="mono">R$</span>
+                  <input id="cart-aporte-input" class="field-input mono" type="number" step="50" min="0" value="1750" />
+                </div>
+              </div>
+              <div id="cart-norte-aporte" class="norte-aporte-list"></div>
+            </div>
+          </div>
+
+          <!-- Filtros de classe (sem Meta Atingida) -->
+          <div class="catalog-header">
+            <div class="catalog-left">
+              <div class="filter-tabs" role="tablist">
+                <button class="cart-tab-btn active" data-cart-filter="todos" type="button">Todos</button>
+                <button class="cart-tab-btn" data-cart-filter="ACOES_BR" type="button">Ações BR</button>
+                <button class="cart-tab-btn" data-cart-filter="TESOURO_CDI" type="button">Tesouro / CDI</button>
+                <button class="cart-tab-btn" data-cart-filter="STOCKS_EUA" type="button">Stocks EUA</button>
+                <button class="cart-tab-btn" data-cart-filter="CRIPTO" type="button">Cripto</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cart-empty-state" class="empty-state hidden">
+            <h2>Sua carteira está vazia</h2>
+            <p>Clique em <strong>+ Novo Ativo</strong> para adicionar suas ações, stocks, criptos ou Tesouro/CDI com preço médio e preço teto.</p>
+          </div>
+
+          <div id="cart-ativos-grid" class="cart-ativos-grid"></div>
+        </section>
+
+        <!-- ================= VISÃO FINANÇAS (Parcelamentos + Gráfico + Aporte) ================= -->
+        <section id="financas-view" class="financas-view hidden">
+          <div class="financas-topbar">
+            <div>
+              <h2 class="financas-title">Minhas Finanças</h2>
+              <p class="financas-subtitle">Entradas, gastos à vista ou parcelados, gráfico de destino e meta de aporte mensal</p>
+            </div>
+            <div class="financas-actions">
+              <span id="status-financas" class="financas-status ok">Conectado</span>
+              <button id="btn-nova-financa" class="btn-cta-white" type="button">+ Novo Lançamento</button>
+            </div>
+          </div>
+
+          <!-- 3 KPIs financeiros -->
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Saldo Atual</span></div>
+              <strong id="fin-saldo" class="kpi-value mono">R$ 0,00</strong>
+              <span id="fin-saldo-sub" class="kpi-sub">Entradas menos saídas</span>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Ganhos (Entradas)</span></div>
+              <strong id="fin-entradas" class="kpi-value mono positive">R$ 0,00</strong>
+              <span id="fin-entradas-sub" class="kpi-sub">0 entradas registradas</span>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Gastos (Saídas)</span></div>
+              <strong id="fin-saidas" class="kpi-value mono negative">R$ 0,00</strong>
+              <span id="fin-saidas-sub" class="kpi-sub">0 gastos registrados</span>
+            </article>
+          </div>
+
+          <!-- Card de Aporte Mensal linkado à Carteira -->
+          <div class="financas-panel aporte-banner-panel">
+            <div class="financas-panel-head">
+              <div>
+                <h3 class="panel-subtitle">Planejamento de Aporte do Mês</h3>
+                <p class="market-subtitle">Defina quanto deseja aportar este mês para receber o norte pela sua metodologia</p>
+              </div>
+              <div class="acoes-actions">
+                <div class="aporte-inline-input">
+                  <span class="mono">R$</span>
+                  <input id="fin-aporte-mensal" class="field-input mono" type="number" step="50" min="0" value="1750" />
+                </div>
+                <button id="btn-fin-ir-carteira" class="btn-mini" type="button">Abrir Carteira →</button>
+              </div>
+            </div>
+            <div id="fin-aporte-preview" class="aporte-preview-grid"></div>
+          </div>
+
+          <!-- Corpo em 2 colunas: Lançamentos + Gráfico Donut de Destino -->
+          <div class="financas-grid">
+            <div class="financas-panel">
+              <div class="financas-panel-head">
+                <div class="filter-tabs" role="tablist">
+                  <button class="fin-tab-btn active" data-fin-filter="todos" type="button">Todos</button>
+                  <button class="fin-tab-btn" data-fin-filter="ENTRADA" type="button">Ganhos</button>
+                  <button class="fin-tab-btn" data-fin-filter="SAIDA" type="button">Gastos</button>
+                  <button class="fin-tab-btn" data-fin-filter="PARCELADO" type="button">Parcelados</button>
+                </div>
+
+                <select id="fin-filtro-categoria" class="fin-select" aria-label="Filtrar por categoria">
+                  <option value="todas">Todas as categorias</option>
+                </select>
+              </div>
+
+              <div id="fin-empty-state" class="empty-state hidden">
+                <h2>Nenhum lançamento ainda</h2>
+                <p>Clique em <strong>+ Novo Lançamento</strong> para registrar salário, gastos à vista, compras parceladas ou aportes.</p>
+              </div>
+
+              <div id="fin-lista" class="fin-lista"></div>
+            </div>
+
+            <aside class="financas-panel">
+              <div class="financas-panel-head">
+                <h3 class="panel-subtitle">Onde foi destinado</h3>
+                <div class="mini-switch">
+                  <button class="cat-mode-btn active" data-cat-mode="SAIDA" type="button">Gastos</button>
+                  <button class="cat-mode-btn" data-cat-mode="ENTRADA" type="button">Ganhos</button>
+                </div>
+              </div>
+              <div id="fin-donut-chart" class="donut-wrap donut-centered"></div>
+              <div id="fin-categorias-resumo" class="cat-bars-list"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ================= VISÃO ROTINAS (COMPLETA) ================= -->
         <section id="rotinas-view" class="market-view hidden">
           <div class="market-topbar">
             <div>
               <h2 class="market-title">Rotinas & Briefings</h2>
-              <p class="market-subtitle">Crie rotinas para exibir na Home ou encaminhar ao seu e-mail cadastrado</p>
+              <p class="market-subtitle">Automação de notícias, resumo executivo por e-mail no horário agendado e comparação com Ibovespa</p>
             </div>
             <div class="acoes-actions">
               <button id="btn-nova-rotina" class="btn-cta-white" type="button">+ Nova Rotina</button>
             </div>
           </div>
 
-          <!-- Modelos prontos de rotina -->
-          <div class="rotina-templates-grid">
+          <div class="rotina-templates-grid rotina-templates-6">
             <button class="rotina-template-card" data-rotina-template="CRIPTO" type="button">
               <span class="rotina-template-badge">CRIPTO</span>
               <strong>Mundo Cripto</strong>
-              <span>Bitcoin, Ethereum, altcoins e principais movimentos do mercado cripto</span>
+              <span>BTC, ETH, SOL e mercado cripto</span>
             </button>
             <button class="rotina-template-card" data-rotina-template="POLITICA_BR" type="button">
               <span class="rotina-template-badge">POLÍTICA</span>
               <strong>Política do Brasil</strong>
-              <span>Brasília, Congresso, medidas econômicas e cenário político nacional</span>
+              <span>Brasília, Congresso e cenário fiscal</span>
             </button>
             <button class="rotina-template-card" data-rotina-template="INVESTIMENTOS_BR" type="button">
               <span class="rotina-template-badge">INVESTIMENTOS</span>
-              <strong>Investimentos no Brasil</strong>
-              <span>Selic, Tesouro Direto, FIIs, renda fixa e bolsa brasileira</span>
+              <strong>Investimentos BR</strong>
+              <span>Selic, Tesouro Direto e renda fixa</span>
             </button>
             <button class="rotina-template-card" data-rotina-template="EMPRESAS_IBOV" type="button">
               <span class="rotina-template-badge">EMPRESAS</span>
               <strong>Empresas vs Ibovespa</strong>
-              <span>Acompanhe uma empresa específica e compare o gráfico com o Ibovespa</span>
+              <span>Notícias + gráfico vs IBOV</span>
+            </button>
+            <button class="rotina-template-card" data-rotina-template="DIVIDENDOS_FIIS" type="button">
+              <span class="rotina-template-badge">RENDA PASSIVA</span>
+              <strong>Dividendos & FIIs</strong>
+              <span>Proventos, IFIX e dividend yield</span>
+            </button>
+            <button class="rotina-template-card" data-rotina-template="BIG_TECHS" type="button">
+              <span class="rotina-template-badge">EXTERIOR</span>
+              <strong>Big Techs EUA</strong>
+              <span>NVIDIA, Apple, Microsoft e Nasdaq</span>
             </button>
           </div>
 
           <div id="rotinas-empty-state" class="empty-state hidden">
             <h2>Nenhuma rotina criada ainda</h2>
-            <p>Clique em um dos modelos acima ou em <strong>+ Nova Rotina</strong> para começar.</p>
+            <p>Clique em qualquer modelo acima ou em <strong>+ Nova Rotina</strong> para automatizar seus briefings.</p>
           </div>
 
           <div id="rotinas-list" class="rotinas-grid"></div>
 
-          <!-- Painel de resultado ao executar uma rotina -->
           <div id="rotina-resultado-panel" class="acoes-main-panel hidden">
             <div class="market-panel-head">
               <div>
@@ -380,49 +497,41 @@
             <div id="rotina-resultado-email-status" class="rotina-email-banner hidden"></div>
             <div id="rotina-resultado-chart-wrap" class="hidden">
               <div class="market-panel-head" style="margin-bottom: 8px;">
-                <span class="field-label" style="margin:0;">Comparação direta com o Ibovespa (BMFBOVESPA:IBOV)</span>
+                <span class="field-label" style="margin:0;">Comparação com o Ibovespa (BMFBOVESPA:IBOV)</span>
               </div>
-              <div id="rotina-resultado-chart" class="tv-main-slot"></div>
+              <div id="rotina-resultado-chart" class="tv-main-slot tv-clean-slot"></div>
             </div>
             <div id="rotina-resultado-noticias" class="news-list"></div>
           </div>
         </section>
 
-        <!-- ================= VISÃO COMPARADOR DE PREÇOS ================= -->
+        <!-- ================= COMPRAS & VENDAS PESSOAIS (IDEIAS) ================= -->
         <section id="comparador-view" class="financas-view hidden">
           <div class="financas-topbar">
             <div>
-              <h2 class="financas-title">Comparador de Preços</h2>
-              <p class="financas-subtitle">Adicione produtos com fotos, compare preços entre lojas e marque se já comprou ou vendeu</p>
+              <h2 class="financas-title">Compras & Vendas Pessoais</h2>
+              <p class="financas-subtitle">Organize ideias de itens que você quer comprar e coisas que pretende vender</p>
             </div>
             <div class="financas-actions">
-              <button id="btn-novo-comparador" class="btn-cta-white" type="button">+ Novo Produto</button>
+              <button id="btn-novo-comparador" class="btn-cta-white" type="button">+ Novo Item</button>
             </div>
           </div>
 
           <div class="kpi-grid">
             <article class="kpi-card">
-              <div class="kpi-head">
-                <span class="kpi-label">Produtos Comparados</span>
-              </div>
+              <div class="kpi-head"><span class="kpi-label">Quero Comprar</span></div>
               <strong id="comp-stat-total" class="kpi-value mono">0</strong>
-              <span id="comp-stat-economia" class="kpi-sub">Economia potencial: R$ 0,00</span>
+              <span id="comp-stat-economia" class="kpi-sub">Total planejado: R$ 0,00</span>
             </article>
-
             <article class="kpi-card">
-              <div class="kpi-head">
-                <span class="kpi-label">Já Comprados</span>
-              </div>
+              <div class="kpi-head"><span class="kpi-label">Pretendo Vender</span></div>
               <strong id="comp-stat-comprados" class="kpi-value mono">0</strong>
-              <span id="comp-stat-comprados-sub" class="kpi-sub">Total investido: R$ 0,00</span>
+              <span id="comp-stat-comprados-sub" class="kpi-sub">Potencial de venda: R$ 0,00</span>
             </article>
-
             <article class="kpi-card">
-              <div class="kpi-head">
-                <span class="kpi-label">Já Vendidos</span>
-              </div>
+              <div class="kpi-head"><span class="kpi-label">Concluídos</span></div>
               <strong id="comp-stat-vendidos" class="kpi-value mono positive">0</strong>
-              <span id="comp-stat-vendidos-sub" class="kpi-sub">Lucro estimado: R$ 0,00</span>
+              <span id="comp-stat-vendidos-sub" class="kpi-sub">Comprados e vendidos</span>
             </article>
           </div>
 
@@ -430,29 +539,124 @@
             <div class="catalog-left">
               <div class="filter-tabs" role="tablist">
                 <button class="comp-tab-btn active" data-comp-filter="todos" type="button">Todos</button>
-                <button class="comp-tab-btn" data-comp-filter="PESQUISANDO" type="button">Pesquisando</button>
+                <button class="comp-tab-btn" data-comp-filter="QUERO_COMPRAR" type="button">Quero Comprar</button>
+                <button class="comp-tab-btn" data-comp-filter="PRETENDO_VENDER" type="button">Pretendo Vender</button>
                 <button class="comp-tab-btn" data-comp-filter="COMPRADO" type="button">Comprados</button>
                 <button class="comp-tab-btn" data-comp-filter="VENDIDO" type="button">Vendidos</button>
               </div>
             </div>
             <div class="catalog-right">
-              <select id="comp-sort" class="fin-select" aria-label="Ordenar produtos">
+              <select id="comp-sort" class="fin-select" aria-label="Ordenar itens">
                 <option value="recentes">Mais recentes</option>
-                <option value="menor-preco">Menor preço encontrado</option>
-                <option value="maior-economia">Maior economia (%)</option>
+                <option value="menor-preco">Menor preço</option>
+                <option value="maior-economia">Maior valor</option>
               </select>
             </div>
           </div>
 
           <div id="comp-empty-state" class="empty-state hidden">
-            <h2>Nenhum produto no comparador</h2>
-            <p>Clique em <strong>+ Novo Produto</strong> para adicionar itens com fotos e comparar preços.</p>
+            <h2>Nenhuma ideia cadastrada</h2>
+            <p>Clique em <strong>+ Nova Ideia</strong> para salvar itens que deseja comprar ou desapegos que pretende vender.</p>
           </div>
 
           <div id="comp-cards-grid" class="comp-cards-grid"></div>
         </section>
 
-        <!-- ================= VISÃO ADMIN: USUÁRIOS E PERMISSÕES ================= -->
+        <!-- ================= CATÁLOGO CLEAN 2027 ================= -->
+        <section id="dashboard-hero-section" class="finance-dashboard hidden">
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Investido (2027)</span></div>
+              <strong id="stat-total-preco" class="kpi-value mono">R$ 0,00</strong>
+              <span id="stat-total-jogos-sub" class="kpi-sub">0 itens • 0 em estoque</span>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Faturamento</span></div>
+              <strong id="stat-total-venda" class="kpi-value mono">R$ 0,00</strong>
+              <span id="stat-sold-sub" class="kpi-sub">0 vendas concluídas</span>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Lucro Líquido</span></div>
+              <strong id="stat-lucro" class="kpi-value mono positive">R$ 0,00</strong>
+              <span id="stat-falta-sub" class="kpi-sub">Margem média 0%</span>
+            </article>
+          </div>
+
+          <div class="recovery-card">
+            <div id="recovery-fill" class="recovery-fill" style="width: 0%"></div>
+            <div class="recovery-inner">
+              <div class="recovery-text">
+                <strong>Capital Recuperado</strong>
+                <span id="stat-recovery-sub" class="mono">0% do investimento</span>
+              </div>
+              <div id="stat-recovery-pct" class="recovery-pct mono">0%</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="catalog-section" class="catalog-section hidden">
+          <div class="catalog-header">
+            <div class="catalog-left">
+              <h3 id="catalog-title">Catálogo 2027</h3>
+              <div class="filter-tabs" role="tablist">
+                <button class="tab-btn active" data-filter="todos" type="button">Todos</button>
+                <button class="tab-btn" data-filter="estoque" type="button">Em Estoque</button>
+                <button class="tab-btn" data-filter="vendidos" type="button">Vendidos</button>
+              </div>
+            </div>
+
+            <div class="catalog-right">
+              <span id="table-count" class="count-label">0 itens</span>
+              <button id="btn-limpar-catalogo" class="btn-mini danger" type="button" title="Apagar todos os itens para começar planilha limpa">Limpar tudo</button>
+              <div class="view-switch" role="group" aria-label="Modo de visualização">
+                <button id="btn-view-grid" class="view-btn active" type="button" title="Grade">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                    <rect x="14" y="14" width="7" height="7" rx="1" />
+                  </svg>
+                </button>
+                <button id="btn-view-table" class="view-btn" type="button" title="Planilha">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6" />
+                    <line x1="8" y1="12" x2="21" y2="12" />
+                    <line x1="8" y1="18" x2="21" y2="18" />
+                    <line x1="3" y1="6" x2="3.01" y2="6" />
+                    <line x1="3" y1="12" x2="3.01" y2="12" />
+                    <line x1="3" y1="18" x2="3.01" y2="18" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="empty-state" class="empty-state hidden">
+            <h2>Planilha 2027 limpa!</h2>
+            <p>Clique em <strong>+ Novo Item</strong> no topo para cadastrar seu primeiro item da nova planilha.</p>
+          </div>
+
+          <div id="cards-grid" class="cards-grid cards-grid-compact"></div>
+
+          <div id="table-wrapper" class="table-wrapper hidden">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-lote">Lote</th>
+                  <th class="col-nome">Item</th>
+                  <th class="col-money">Valor Pago</th>
+                  <th class="col-money">Valor Venda</th>
+                  <th class="col-money">Lucro</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-actions">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="jogos-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= VISÃO ADMIN ================= -->
         <section id="admin-view" class="financas-view hidden">
           <div class="financas-topbar">
             <div>
@@ -485,234 +689,12 @@
 
           <div id="admin-usuarios-list" class="admin-users-list"></div>
         </section>
-
-        <!-- Painel Financeiro do Catálogo (Investido, Faturamento, Lucro + Capital Recuperado) -->
-        <section id="dashboard-hero-section" class="finance-dashboard hidden">
-          <div class="kpi-grid">
-            <article class="kpi-card kpi-invested">
-              <div class="kpi-head">
-                <span class="kpi-label">Investido</span>
-                <span class="kpi-icon icon-sky">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="12" y1="1" x2="12" y2="23" />
-                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                  </svg>
-                </span>
-              </div>
-              <strong id="stat-total-preco" class="kpi-value mono">R$ 0,00</strong>
-              <span id="stat-total-jogos-sub" class="kpi-sub">0 itens • 0 em estoque</span>
-            </article>
-
-            <article class="kpi-card kpi-revenue">
-              <div class="kpi-head">
-                <span class="kpi-label">Faturamento</span>
-                <span class="kpi-icon icon-crimson">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-                    <polyline points="17 6 23 6 23 12" />
-                  </svg>
-                </span>
-              </div>
-              <strong id="stat-total-venda" class="kpi-value mono">R$ 0,00</strong>
-              <span id="stat-sold-sub" class="kpi-sub">0 vendas concluídas</span>
-            </article>
-
-            <article class="kpi-card kpi-profit">
-              <div class="kpi-head">
-                <span class="kpi-label">Lucro Líquido</span>
-                <span class="kpi-icon icon-emerald">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="8 12 11 15 16 9" />
-                  </svg>
-                </span>
-              </div>
-              <strong id="stat-lucro" class="kpi-value mono positive">R$ 0,00</strong>
-              <span id="stat-falta-sub" class="kpi-sub">Margem média 0%</span>
-            </article>
-          </div>
-
-          <div class="recovery-card">
-            <div id="recovery-fill" class="recovery-fill" style="width: 0%"></div>
-            <div class="recovery-inner">
-              <div class="recovery-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-                  <polyline points="17 6 23 6 23 12" />
-                </svg>
-              </div>
-              <div class="recovery-text">
-                <strong>Capital Recuperado</strong>
-                <span id="stat-recovery-sub" class="mono">0% do investimento</span>
-              </div>
-              <div id="stat-recovery-pct" class="recovery-pct mono">0%</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Catálogo Principal (tabs + alternador Grade / Planilha) -->
-        <section id="catalog-section" class="catalog-section hidden">
-          <div class="catalog-header">
-            <div class="catalog-left">
-              <h3 id="catalog-title">Catálogo de Jogos</h3>
-              <div class="filter-tabs" role="tablist">
-                <button class="tab-btn active" data-filter="todos" type="button">Todos</button>
-                <button class="tab-btn" data-filter="estoque" type="button">Em Estoque</button>
-                <button class="tab-btn" data-filter="vendidos" type="button">Vendidos</button>
-              </div>
-            </div>
-
-            <div class="catalog-right">
-              <span id="table-count" class="count-label">0 registros</span>
-              <div class="view-switch" role="group" aria-label="Modo de visualização">
-                <button id="btn-view-grid" class="view-btn active" type="button" title="Grade de Capas">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" />
-                  </svg>
-                </button>
-                <button id="btn-view-table" class="view-btn" type="button" title="Visualização em Planilha">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="8" y1="6" x2="21" y2="6" />
-                    <line x1="8" y1="12" x2="21" y2="12" />
-                    <line x1="8" y1="18" x2="21" y2="18" />
-                    <line x1="3" y1="6" x2="3.01" y2="6" />
-                    <line x1="3" y1="12" x2="3.01" y2="12" />
-                    <line x1="3" y1="18" x2="3.01" y2="18" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div id="empty-state" class="empty-state hidden">
-            <h2>Nenhum jogo encontrado</h2>
-            <p>Clique em <strong>+ Novo Item</strong> para cadastrar seu primeiro jogo ou limpe o filtro de busca.</p>
-          </div>
-
-          <!-- Modo Grade de Capas (estilo Arcadia Popular Games) -->
-          <div id="cards-grid" class="cards-grid"></div>
-
-          <!-- Modo Planilha / Tabela -->
-          <div id="table-wrapper" class="table-wrapper hidden">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th class="col-lote">Lote</th>
-                  <th class="col-nome">Item</th>
-                  <th class="col-money">Valor Pago</th>
-                  <th class="col-money">Valor Venda</th>
-                  <th class="col-money">Lucro</th>
-                  <th class="col-status">Status</th>
-                  <th class="col-actions">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="jogos-body"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- ================= VISÃO FINANÇAS (Ganhos & Gastos) ================= -->
-        <section id="financas-view" class="financas-view hidden">
-          <div class="financas-topbar">
-            <div>
-              <h2 class="financas-title">Minhas Finanças</h2>
-              <p class="financas-subtitle">Salário, ganhos extras e gastos organizados por categoria</p>
-            </div>
-            <div class="financas-actions">
-              <span id="status-financas" class="financas-status pending">Aguardando /api/financas</span>
-              <button id="btn-nova-financa" class="btn-cta-white" type="button">+ Novo Lançamento</button>
-            </div>
-          </div>
-
-          <!-- 3 KPIs financeiros -->
-          <div class="kpi-grid">
-            <article class="kpi-card kpi-invested">
-              <div class="kpi-head">
-                <span class="kpi-label">Saldo Atual</span>
-                <span class="kpi-icon icon-sky">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-                    <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-                  </svg>
-                </span>
-              </div>
-              <strong id="fin-saldo" class="kpi-value mono">R$ 0,00</strong>
-              <span id="fin-saldo-sub" class="kpi-sub">Entradas menos saídas</span>
-            </article>
-
-            <article class="kpi-card kpi-profit">
-              <div class="kpi-head">
-                <span class="kpi-label">Ganhos (Entradas)</span>
-                <span class="kpi-icon icon-emerald">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <line x1="12" y1="19" x2="12" y2="5" />
-                    <polyline points="5 12 12 5 19 12" />
-                  </svg>
-                </span>
-              </div>
-              <strong id="fin-entradas" class="kpi-value mono positive">R$ 0,00</strong>
-              <span id="fin-entradas-sub" class="kpi-sub">0 entradas registradas</span>
-            </article>
-
-            <article class="kpi-card kpi-revenue">
-              <div class="kpi-head">
-                <span class="kpi-label">Gastos (Saídas)</span>
-                <span class="kpi-icon icon-crimson">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <polyline points="19 12 12 19 5 12" />
-                  </svg>
-                </span>
-              </div>
-              <strong id="fin-saidas" class="kpi-value mono negative">R$ 0,00</strong>
-              <span id="fin-saidas-sub" class="kpi-sub">0 gastos registrados</span>
-            </article>
-          </div>
-
-          <!-- Corpo em 2 colunas: Lançamentos + Resumo por Categoria -->
-          <div class="financas-grid">
-            <div class="financas-panel">
-              <div class="financas-panel-head">
-                <div class="filter-tabs" role="tablist">
-                  <button class="fin-tab-btn active" data-fin-filter="todos" type="button">Todos</button>
-                  <button class="fin-tab-btn" data-fin-filter="ENTRADA" type="button">Ganhos</button>
-                  <button class="fin-tab-btn" data-fin-filter="SAIDA" type="button">Gastos</button>
-                </div>
-
-                <select id="fin-filtro-categoria" class="fin-select" aria-label="Filtrar por categoria">
-                  <option value="todas">Todas as categorias</option>
-                </select>
-              </div>
-
-              <div id="fin-empty-state" class="empty-state hidden">
-                <h2>Nenhum lançamento ainda</h2>
-                <p>Assim que o endpoint <code>/api/financas</code> estiver pronto no seu back-end, clique em <strong>+ Novo Lançamento</strong> para registrar seu salário, extras e gastos.</p>
-              </div>
-
-              <div id="fin-lista" class="fin-lista"></div>
-            </div>
-
-            <aside class="financas-panel">
-              <div class="financas-panel-head">
-                <h3 class="panel-subtitle">Por Categoria</h3>
-                <div class="mini-switch">
-                  <button class="cat-mode-btn active" data-cat-mode="SAIDA" type="button">Gastos</button>
-                  <button class="cat-mode-btn" data-cat-mode="ENTRADA" type="button">Ganhos</button>
-                </div>
-              </div>
-              <div id="fin-categorias-resumo" class="cat-bars-list"></div>
-            </aside>
-          </div>
-        </section>
       </main>
     </div>
 
-    <!-- Barra de navegação inferior (visível somente no celular/tablet, quando logado) -->
-    <nav class="mobile-bottom-nav" aria-label="Navegação mobile">
-      <button class="mobile-nav-btn active" data-nav="dashboard" type="button">
+    <!-- DOCK DE NAVEGAÇÃO INFERIOR GLOBAL (Desktop, Tablet e Celular) -->
+    <nav class="bottom-dock" aria-label="Navegação principal">
+      <button class="dock-btn active" data-nav="dashboard" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="3" width="7" height="7" rx="1.5" />
           <rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -721,41 +703,48 @@
         </svg>
         <span>Dashboard</span>
       </button>
-      <button class="mobile-nav-btn" data-nav="acoes" type="button">
+      <button class="dock-btn" data-nav="acoes" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
           <polyline points="16 7 22 7 22 13" />
         </svg>
         <span>Ações</span>
       </button>
-      <button class="mobile-nav-btn" data-nav="rotinas" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10" />
-          <polyline points="12 6 12 12 16 14" />
+      <button class="dock-btn" data-nav="carteira" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+          <path d="M22 12A10 10 0 0 0 12 2v10z" />
         </svg>
-        <span>Rotinas</span>
+        <span>Carteira</span>
       </button>
-      <button class="mobile-nav-btn" data-nav="comparador" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-        </svg>
-        <span>Preços</span>
-      </button>
-      <button class="mobile-nav-btn" data-nav="catalogo" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="2" y="6" width="20" height="12" rx="4" />
-          <path d="M6 12h4" /><path d="M8 10v4" />
-        </svg>
-        <span>Catálogo</span>
-      </button>
-      <button class="mobile-nav-btn" data-nav="financas" type="button">
+      <button class="dock-btn" data-nav="financas" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
           <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
         </svg>
         <span>Finanças</span>
       </button>
-      <button id="mobile-nav-admin" class="mobile-nav-btn hidden" data-nav="admin" type="button">
+      <button class="dock-btn" data-nav="rotinas" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <span>Rotinas</span>
+      </button>
+      <button class="dock-btn" data-nav="comparador" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+        </svg>
+        <span>Compras</span>
+      </button>
+      <button class="dock-btn" data-nav="catalogo" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="6" width="20" height="12" rx="4" />
+          <path d="M6 12h4" /><path d="M8 10v4" />
+        </svg>
+        <span>Catálogo</span>
+      </button>
+      <button id="dock-nav-admin" class="dock-btn hidden" data-nav="admin" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
@@ -765,39 +754,25 @@
     </nav>
   </div>
 
-  <!-- Modal: Criar / Editar Item -->
+  <!-- ================= MODAIS ================= -->
+
+  <!-- Modal: Criar / Editar Item Catálogo -->
   <div id="modal-jogo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-jogo-title">
     <div class="modal-card">
       <div class="modal-header">
         <div>
           <h2 id="modal-jogo-title">Novo Item</h2>
-          <p class="modal-subtitle">Informe os dados do lote, valor pago e capa do jogo</p>
+          <p class="modal-subtitle">Informe os dados do lote, valor pago e capa</p>
         </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-
       <form id="form-jogo">
         <input type="hidden" id="input-id" />
-
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label" for="input-id-lote">ID do Lote</label>
-            <input
-              id="input-id-lote"
-              class="field-input mono"
-              type="number"
-              min="1"
-              step="1"
-              placeholder="Ex: 1"
-              required
-            />
+            <label class="field-label" for="input-id-lote">Lote</label>
+            <input id="input-id-lote" class="field-input mono" type="number" min="1" step="1" placeholder="1" required />
           </div>
-
           <div class="field-group">
             <label class="field-label" for="input-status">Situação</label>
             <label class="checkbox-card" for="input-status">
@@ -806,152 +781,93 @@
             </label>
           </div>
         </div>
-
         <div class="field-group">
-          <label class="field-label" for="input-nome">Nome do Jogo</label>
-          <input
-            id="input-nome"
-            class="field-input"
-            type="text"
-            placeholder="Ex: Elden Ring — Edição Padrão"
-            autocomplete="off"
-            required
-          />
+          <label class="field-label" for="input-nome">Nome do Item</label>
+          <input id="input-nome" class="field-input" type="text" placeholder="Ex: Elden Ring" autocomplete="off" required />
         </div>
-
         <div class="field-row">
           <div class="field-group">
             <label class="field-label" for="input-valor-pago">Valor Pago (R$)</label>
-            <input
-              id="input-valor-pago"
-              class="field-input mono"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-              required
-            />
+            <input id="input-valor-pago" class="field-input mono" type="number" step="0.01" min="0" placeholder="0.00" required />
           </div>
-
           <div class="field-group" id="group-valor-venda">
-            <label class="field-label" for="input-valor-venda">Valor da Venda (R$)</label>
-            <input
-              id="input-valor-venda"
-              class="field-input mono"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-            />
+            <label class="field-label" for="input-valor-venda">Valor Venda (R$)</label>
+            <input id="input-valor-venda" class="field-input mono" type="number" step="0.01" min="0" placeholder="0.00" />
           </div>
         </div>
-
         <div class="field-group">
           <label class="field-label" for="input-img">URL da Imagem (opcional)</label>
-          <input
-            id="input-img"
-            class="field-input"
-            type="url"
-            placeholder="https://exemplo.com/capa.jpg"
-            autocomplete="off"
-          />
+          <input id="input-img" class="field-input" type="url" placeholder="https://..." autocomplete="off" />
         </div>
-
         <div class="modal-actions">
           <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
-          <button id="btn-salvar-jogo" class="btn-modal-primary" type="submit">Salvar Registro</button>
+          <button id="btn-salvar-jogo" class="btn-modal-primary" type="submit">Salvar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Criar / Editar Lançamento Financeiro -->
+  <!-- Modal: Criar / Editar Lançamento Financeiro (com Parcelas) -->
   <div id="modal-financa" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-financa-title">
     <div class="modal-card">
       <div class="modal-header">
         <div>
           <h2 id="modal-financa-title">Novo Lançamento</h2>
-          <p class="modal-subtitle">Registre seu salário, ganhos extras ou gastos por categoria</p>
+          <p class="modal-subtitle">Registre entradas, gastos à vista, compras parceladas ou aportes</p>
         </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-
       <form id="form-financa">
         <input type="hidden" id="fin-input-id" />
-
         <div class="field-group">
           <label class="field-label">Tipo</label>
           <div class="tipo-toggle-grid">
-            <button type="button" class="tipo-option active-entrada" data-tipo="ENTRADA" id="btn-tipo-entrada">
-              ↑ Ganho (Entrada)
-            </button>
-            <button type="button" class="tipo-option" data-tipo="SAIDA" id="btn-tipo-saida">
-              ↓ Gasto (Saída)
-            </button>
+            <button type="button" class="tipo-option active-entrada" data-tipo="ENTRADA" id="btn-tipo-entrada">↑ Ganho (Entrada)</button>
+            <button type="button" class="tipo-option" data-tipo="SAIDA" id="btn-tipo-saida">↓ Gasto / Aporte (Saída)</button>
           </div>
           <input type="hidden" id="fin-input-tipo" value="ENTRADA" />
         </div>
-
         <div class="field-group">
           <label class="field-label" for="fin-input-descricao">Descrição</label>
-          <input
-            id="fin-input-descricao"
-            class="field-input"
-            type="text"
-            placeholder="Ex: Salário mensal, Freelance, Supermercado..."
-            autocomplete="off"
-            required
-          />
+          <input id="fin-input-descricao" class="field-input" type="text" placeholder="Ex: Salário, Notebook 10x, Aporte Carteira..." required />
         </div>
-
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label" for="fin-input-valor">Valor (R$)</label>
-            <input
-              id="fin-input-valor"
-              class="field-input mono"
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="0.00"
-              required
-            />
+            <label class="field-label" for="fin-input-valor">Valor da Parcela / Único (R$)</label>
+            <input id="fin-input-valor" class="field-input mono" type="number" step="0.01" min="0.01" placeholder="0.00" required />
           </div>
-
           <div class="field-group">
-            <label class="field-label" for="fin-input-data">Data</label>
-            <input
-              id="fin-input-data"
-              class="field-input mono"
-              type="date"
-              required
-            />
+            <label class="field-label" for="fin-input-data">Data (1ª parcela)</label>
+            <input id="fin-input-data" class="field-input mono" type="date" required />
           </div>
         </div>
-
-        <div class="field-group">
-          <label class="field-label" for="fin-input-categoria">Categoria</label>
-          <select id="fin-input-categoria" class="field-input fin-modal-select" required>
-            <option value="Salário">Salário</option>
-            <option value="Renda Extra">Renda Extra</option>
-            <option value="Vendas de Jogos">Vendas de Jogos</option>
-            <option value="Investimentos">Investimentos</option>
-            <option value="Alimentação">Alimentação</option>
-            <option value="Moradia">Moradia</option>
-            <option value="Contas Fixas">Contas Fixas</option>
-            <option value="Transporte">Transporte</option>
-            <option value="Lazer">Lazer</option>
-            <option value="Saúde">Saúde</option>
-            <option value="Compras">Compras</option>
-            <option value="Outros">Outros</option>
-          </select>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="fin-input-categoria">Categoria</label>
+            <select id="fin-input-categoria" class="field-input fin-modal-select" required>
+              <option value="Salário">Salário</option>
+              <option value="Renda Extra">Renda Extra</option>
+              <option value="Aporte Carteira">Aporte Carteira</option>
+              <option value="Ações BR">Ações BR</option>
+              <option value="Stocks EUA">Stocks EUA</option>
+              <option value="Cripto">Cripto</option>
+              <option value="Tesouro / CDI">Tesouro / CDI</option>
+              <option value="Vendas de Jogos">Vendas de Jogos</option>
+              <option value="Alimentação">Alimentação</option>
+              <option value="Moradia">Moradia</option>
+              <option value="Contas Fixas">Contas Fixas</option>
+              <option value="Transporte">Transporte</option>
+              <option value="Lazer">Lazer</option>
+              <option value="Saúde">Saúde</option>
+              <option value="Compras">Compras</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+          <div class="field-group" id="fin-parcelas-group">
+            <label class="field-label" for="fin-input-parcelas">Parcelas (1 = à vista)</label>
+            <input id="fin-input-parcelas" class="field-input mono" type="number" min="1" max="60" step="1" value="1" />
+          </div>
         </div>
-
         <div class="modal-actions">
           <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
           <button class="btn-modal-primary" type="submit">Salvar Lançamento</button>
@@ -960,62 +876,84 @@
     </div>
   </div>
 
-  <!-- Modal: Contrato da API -->
-  <div id="modal-api" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-api-title">
-    <div class="modal-card modal-wide">
+  <!-- Modal: Novo / Editar Ativo da Carteira (ULTRA MINIMALISTA) -->
+  <div id="modal-ativo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-ativo-title">
+    <div class="modal-card modal-minimal">
       <div class="modal-header">
-        <div>
-          <h2 id="modal-api-title">API REST — Nexus K</h2>
-          <p class="modal-subtitle">Endpoints consumidos pela interface</p>
+        <h2 id="modal-ativo-title">Novo Ativo</h2>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-ativo">
+        <input type="hidden" id="ativo-input-id" />
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="ativo-input-categoria">Categoria</label>
+            <select id="ativo-input-categoria" class="field-input fin-modal-select" required>
+              <option value="ACOES_BR">Ações BR</option>
+              <option value="TESOURO_CDI">Tesouro / CDI</option>
+              <option value="STOCKS_EUA">Stocks EUA</option>
+              <option value="CRIPTO">Cripto</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ativo-input-ticker">Ticker</label>
+            <input id="ativo-input-ticker" class="field-input mono" type="text" placeholder="Ex: PETR4, NVDA, BTC" required />
+          </div>
         </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-
-      <pre class="code-block">{
-  "id": 1,
-  "idLote": 1,
-  "nome": "Dark Souls 3",
-  "valorPago": 50.84,
-  "valorVenda": 85.00,
-  "status": true,
-  "img": "https://..."
-}</pre>
-
-      <div class="endpoint-list">
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/jogos</code><span class="endpoint-desc">Lista todos os itens</span></div>
-        <div class="endpoint-item"><span class="method method-post">POST</span><code>/api/jogos</code><span class="endpoint-desc">Cadastra novo item</span></div>
-        <div class="endpoint-item"><span class="method method-put">PUT</span><code>/api/jogos/{id}</code><span class="endpoint-desc">Atualiza item / status</span></div>
-        <div class="endpoint-item"><span class="method method-delete">DELETE</span><code>/api/jogos/{id}</code><span class="endpoint-desc">Remove pelo ID</span></div>
-      </div>
-
-      <p class="modal-subtitle" style="margin-bottom: 8px; color: var(--text);">Módulo Finanças (<code>/api/financas</code>)</p>
-      <pre class="code-block">{
-  "id": 1,
-  "descricao": "Salário mensal",
-  "valor": 2500.00,
-  "tipo": "ENTRADA",
-  "categoria": "Salário",
-  "data": "2026-11-25"
-}</pre>
-      <div class="endpoint-list">
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/financas</code><span class="endpoint-desc">Lista lançamentos</span></div>
-        <div class="endpoint-item"><span class="method method-post">POST</span><code>/api/financas</code><span class="endpoint-desc">Cria lançamento</span></div>
-        <div class="endpoint-item"><span class="method method-put">PUT</span><code>/api/financas/{id}</code><span class="endpoint-desc">Edita lançamento</span></div>
-        <div class="endpoint-item"><span class="method method-delete">DELETE</span><code>/api/financas/{id}</code><span class="endpoint-desc">Remove lançamento</span></div>
-      </div>
-
-      <div class="modal-actions">
-        <button class="btn-modal-primary" data-close-modal type="button">Fechar</button>
-      </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="ativo-input-qtd">Quantidade</label>
+            <input id="ativo-input-qtd" class="field-input mono" type="number" step="any" min="0" placeholder="100" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ativo-input-pm">Preço Médio (R$)</label>
+            <input id="ativo-input-pm" class="field-input mono" type="number" step="0.01" min="0" placeholder="0,00" required />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ativo-input-teto">Preço Teto (R$)</label>
+          <input id="ativo-input-teto" class="field-input mono" type="number" step="0.01" min="0" placeholder="Opcional" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
+          <button class="btn-modal-primary" type="submit">Salvar</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- Modal: Escolher Ações para Acompanhar -->
+  <!-- Modal: Registrar Compra / Aporte (Recalcula Preço Médio) -->
+  <div id="modal-aporte-ativo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-aporte-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-aporte-title">Registrar Aporte</h2>
+          <p id="modal-aporte-sub" class="modal-subtitle">Recalcula automaticamente o seu preço médio</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-aporte-ativo">
+        <input type="hidden" id="aporte-ativo-id" />
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="aporte-ativo-qtd">Quantidade comprada</label>
+            <input id="aporte-ativo-qtd" class="field-input mono" type="number" step="any" min="0.000001" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="aporte-ativo-preco">Preço pago unitário (R$)</label>
+            <input id="aporte-ativo-preco" class="field-input mono" type="number" step="0.01" min="0" required />
+          </div>
+        </div>
+        <div id="aporte-pm-preview" class="rotina-email-banner" style="margin-bottom: 12px;"></div>
+        <div class="modal-actions">
+          <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
+          <button class="btn-modal-primary" type="submit">Confirmar Aporte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Escolher Ações -->
   <div id="modal-acao" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-acao-title">
     <div class="modal-card modal-wide">
       <div class="modal-header">
@@ -1023,43 +961,22 @@
           <h2 id="modal-acao-title">Adicionar Ações</h2>
           <p class="modal-subtitle">Selecione ações populares ou digite qualquer código da B3 / EUA</p>
         </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-
       <div class="field-group">
-        <input
-          id="acao-busca"
-          class="field-input"
-          type="text"
-          placeholder="Buscar por código ou empresa (ex: PETR4, Vale, Apple, NVDA)..."
-          autocomplete="off"
-        />
+        <input id="acao-busca" class="field-input" type="text" placeholder="Buscar por código ou empresa..." autocomplete="off" />
       </div>
-
       <div class="stock-picker-filters" role="tablist">
         <button class="stock-cat-btn active" data-stock-cat="todas" type="button">Todas</button>
         <button class="stock-cat-btn" data-stock-cat="B3" type="button">B3 (Brasil)</button>
         <button class="stock-cat-btn" data-stock-cat="EUA" type="button">EUA</button>
-        <button class="stock-cat-btn" data-stock-cat="ETF" type="button">ETFs / BDRs</button>
+        <button class="stock-cat-btn" data-stock-cat="ETF" type="button">ETFs / FIIs</button>
       </div>
-
       <div id="stock-picker-list" class="stock-picker-list"></div>
-
       <form id="form-acao-custom" class="stock-custom-box">
         <label class="field-label" for="acao-custom-ticker">Adicionar outro código manualmente</label>
         <div class="stock-custom-row">
-          <input
-            id="acao-custom-ticker"
-            class="field-input mono"
-            type="text"
-            placeholder="Ex: MGLU3, AAPL ou NYSE:KO"
-            autocomplete="off"
-          />
+          <input id="acao-custom-ticker" class="field-input mono" type="text" placeholder="Ex: MGLU3, AAPL ou NYSE:KO" autocomplete="off" />
           <select id="acao-custom-exchange" class="fin-modal-select" aria-label="Bolsa">
             <option value="BMFBOVESPA">B3 (Brasil)</option>
             <option value="NASDAQ">NASDAQ</option>
@@ -1069,32 +986,24 @@
           <button class="btn-modal-primary" type="submit">Adicionar</button>
         </div>
       </form>
-
       <div class="modal-actions">
         <button class="btn-modal-ghost" data-close-modal type="button">Concluir</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Criar / Editar Rotina -->
+  <!-- Modal: Criar / Editar Rotina (Mais Completa) -->
   <div id="modal-rotina" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-rotina-title">
     <div class="modal-card modal-wide">
       <div class="modal-header">
         <div>
           <h2 id="modal-rotina-title">Nova Rotina</h2>
-          <p class="modal-subtitle">Escolha o tema, se aparece na Home e se encaminha ao seu e-mail</p>
+          <p class="modal-subtitle">Configure tema, palavras-chave, horário de envio por e-mail e exibição na Home</p>
         </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-
       <form id="form-rotina">
         <input type="hidden" id="rotina-input-id" />
-
         <div class="field-group">
           <label class="field-label" for="rotina-input-tipo">Tipo de Rotina</label>
           <select id="rotina-input-tipo" class="field-input fin-modal-select" required>
@@ -1102,14 +1011,14 @@
             <option value="POLITICA_BR">Como está a política do Brasil</option>
             <option value="INVESTIMENTOS_BR">Como estão os investimentos do Brasil</option>
             <option value="EMPRESAS_IBOV">Empresas (comparar com o Ibovespa)</option>
+            <option value="DIVIDENDOS_FIIS">Dividendos & Fundos Imobiliários</option>
+            <option value="BIG_TECHS">Big Techs & Stocks EUA</option>
           </select>
         </div>
-
         <div class="field-group">
           <label class="field-label" for="rotina-input-titulo">Título da Rotina</label>
           <input id="rotina-input-titulo" class="field-input" type="text" placeholder="Ex: Resumo Cripto da Manhã" required />
         </div>
-
         <div id="rotina-empresa-group" class="field-row hidden">
           <div class="field-group">
             <label class="field-label" for="rotina-input-empresa-ticker">Código da Empresa (B3)</label>
@@ -1120,22 +1029,34 @@
             <input id="rotina-input-empresa-nome" class="field-input" type="text" placeholder="Ex: Petrobras" />
           </div>
         </div>
-
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="rotina-input-keywords">Palavras-chave extras (opcional)</label>
+            <input id="rotina-input-keywords" class="field-input" type="text" placeholder="Ex: dividendos, ETF, juros" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="rotina-input-periodo">Período das notícias</label>
+            <select id="rotina-input-periodo" class="field-input fin-modal-select">
+              <option value="1">Últimas 24 horas</option>
+              <option value="3">Últimos 3 dias</option>
+              <option value="7">Últimos 7 dias</option>
+            </select>
+          </div>
+        </div>
         <div class="field-row">
           <div class="field-group">
             <label class="field-label" for="rotina-input-frequencia">Frequência</label>
             <select id="rotina-input-frequencia" class="field-input fin-modal-select">
-              <option value="DIARIA">Diária</option>
-              <option value="SEMANAL">Semanal</option>
+              <option value="DIARIA">Diária (envio automático)</option>
+              <option value="SEMANAL">Semanal (segundas-feiras)</option>
               <option value="MANUAL">Sob demanda</option>
             </select>
           </div>
           <div class="field-group">
-            <label class="field-label" for="rotina-input-horario">Horário preferido</label>
+            <label class="field-label" for="rotina-input-horario">Horário (Brasília)</label>
             <input id="rotina-input-horario" class="field-input mono" type="time" value="08:00" />
           </div>
         </div>
-
         <div class="field-row">
           <div class="field-group">
             <label class="checkbox-card" for="rotina-input-home">
@@ -1150,14 +1071,12 @@
             </label>
           </div>
         </div>
-
         <div class="field-group">
           <label class="checkbox-card" for="rotina-input-ativa">
             <input id="rotina-input-ativa" type="checkbox" checked />
             <span>Rotina ativa</span>
           </label>
         </div>
-
         <div class="modal-actions">
           <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
           <button class="btn-modal-primary" type="submit">Salvar Rotina</button>
@@ -1166,49 +1085,64 @@
     </div>
   </div>
 
-  <!-- Modal: Criar / Editar Produto no Comparador -->
+  <!-- Modal: Nova Ideia de Compra / Venda Pessoal (ULTRA MINIMALISTA) -->
   <div id="modal-comparador" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-comparador-title">
-    <div class="modal-card modal-wide">
+    <div class="modal-card modal-minimal">
       <div class="modal-header">
-        <div>
-          <h2 id="modal-comparador-title">Novo Produto para Comparar</h2>
-          <p class="modal-subtitle">Envie uma foto ou link da imagem, compare os preços e defina o status</p>
-        </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <h2 id="modal-comparador-title">Nova Ideia</h2>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-
       <form id="form-comparador">
         <input type="hidden" id="comp-input-id" />
         <input type="hidden" id="comp-input-foto-data" />
+        <input id="comp-input-foto-file" type="file" accept="image/*" class="hidden" />
 
-        <div class="comp-photo-upload-row">
-          <div id="comp-photo-preview" class="comp-photo-preview">Sem foto</div>
-          <div class="comp-photo-controls">
-            <label class="field-label" for="comp-input-foto-file">Foto do Produto (upload)</label>
-            <input id="comp-input-foto-file" class="field-input" type="file" accept="image/*" />
-            <input id="comp-input-foto-url" class="field-input" type="url" placeholder="Ou cole a URL da imagem (https://...)" />
+        <div class="comp-upload-clean">
+          <label for="comp-input-foto-file" id="comp-photo-preview" class="comp-photo-dropzone" title="Clique para enviar uma foto">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <span>Foto</span>
+          </label>
+          <div class="comp-upload-actions">
+            <label for="comp-input-foto-file" class="btn-upload-modern">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Escolher imagem</span>
+            </label>
+            <input id="comp-input-foto-url" class="field-input" type="url" placeholder="Ou cole URL da foto" />
           </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="comp-input-nome">Item</label>
+          <input id="comp-input-nome" class="field-input" type="text" placeholder="Ex: Monitor Ultrawide" required />
         </div>
 
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label" for="comp-input-nome">Nome do Produto</label>
-            <input id="comp-input-nome" class="field-input" type="text" placeholder="Ex: PlayStation 5 Slim" required />
+            <label class="field-label" for="comp-input-status">Status</label>
+            <select id="comp-input-status" class="field-input fin-modal-select">
+              <option value="QUERO_COMPRAR">Quero Comprar</option>
+              <option value="PRETENDO_VENDER">Pretendo Vender</option>
+              <option value="COMPRADO">Já Comprado</option>
+              <option value="VENDIDO">Já Vendido</option>
+            </select>
           </div>
           <div class="field-group">
             <label class="field-label" for="comp-input-categoria">Categoria</label>
             <select id="comp-input-categoria" class="field-input fin-modal-select">
               <option value="Eletrônicos">Eletrônicos</option>
-              <option value="Jogos">Jogos</option>
-              <option value="Hardware">Hardware</option>
-              <option value="Celulares">Celulares</option>
               <option value="Casa">Casa</option>
+              <option value="Setup / Tech">Setup / Tech</option>
+              <option value="Vestuário">Vestuário</option>
               <option value="Veículos">Veículos</option>
+              <option value="Lazer">Lazer</option>
               <option value="Outros">Outros</option>
             </select>
           </div>
@@ -1216,61 +1150,24 @@
 
         <div class="field-row">
           <div class="field-group">
-            <label class="field-label" for="comp-input-preco-ref">Preço Referência / Loja 1 (R$)</label>
-            <input id="comp-input-preco-ref" class="field-input mono" type="number" step="0.01" min="0" placeholder="0.00" required />
+            <label class="field-label" for="comp-input-preco-enc">Valor (R$)</label>
+            <input id="comp-input-preco-enc" class="field-input mono" type="number" step="0.01" min="0" placeholder="0,00" required />
           </div>
           <div class="field-group">
-            <label class="field-label" for="comp-input-loja-ref">Loja 1 (Referência)</label>
-            <input id="comp-input-loja-ref" class="field-input" type="text" placeholder="Ex: Amazon, Mercado Livre" />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="comp-input-preco-enc">Melhor Preço / Loja 2 (R$)</label>
-            <input id="comp-input-preco-enc" class="field-input mono" type="number" step="0.01" min="0" placeholder="0.00" required />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="comp-input-loja-enc">Loja 2 (Oferta)</label>
-            <input id="comp-input-loja-enc" class="field-input" type="text" placeholder="Ex: OLX, Shopee, Loja Local" />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="comp-input-status">Situação do Item</label>
-            <select id="comp-input-status" class="field-input fin-modal-select">
-              <option value="PESQUISANDO">Pesquisando / Comparando</option>
-              <option value="COMPRADO">Já Comprado</option>
-              <option value="VENDIDO">Já Vendido</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="comp-input-preco-venda">Valor de Venda (opcional R$)</label>
-            <input id="comp-input-preco-venda" class="field-input mono" type="number" step="0.01" min="0" placeholder="0.00" />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="comp-input-link">Link do Anúncio (opcional)</label>
-            <input id="comp-input-link" class="field-input" type="url" placeholder="https://..." />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="comp-input-obs">Observação (opcional)</label>
-            <input id="comp-input-obs" class="field-input" type="text" placeholder="Ex: Com nota fiscal, seminovo..." />
+            <label class="field-label" for="comp-input-preco-ref">Referência (R$)</label>
+            <input id="comp-input-preco-ref" class="field-input mono" type="number" step="0.01" min="0" placeholder="Opcional" />
           </div>
         </div>
 
         <div class="modal-actions">
           <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
-          <button class="btn-modal-primary" type="submit">Salvar Produto</button>
+          <button class="btn-modal-primary" type="submit">Salvar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal: Admin Criar Novo Usuário -->
+  <!-- Modal: Admin Criar Usuário -->
   <div id="modal-admin-usuario" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-admin-usuario-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -1278,14 +1175,8 @@
           <h2 id="modal-admin-usuario-title">Criar Novo Usuário</h2>
           <p class="modal-subtitle">Defina o acesso inicial e as funcionalidades liberadas</p>
         </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-
       <form id="form-admin-usuario">
         <div class="field-group">
           <label class="field-label" for="admin-new-nome">Nome</label>
@@ -1304,10 +1195,11 @@
           <div id="admin-new-perms" class="admin-perms-grid">
             <label class="perm-check"><input type="checkbox" value="dashboard" checked /> Dashboard</label>
             <label class="perm-check"><input type="checkbox" value="acoes" checked /> Ações</label>
-            <label class="perm-check"><input type="checkbox" value="rotinas" checked /> Rotinas</label>
-            <label class="perm-check"><input type="checkbox" value="comparador" checked /> Comparador</label>
-            <label class="perm-check"><input type="checkbox" value="catalogo" /> Catálogo</label>
+            <label class="perm-check"><input type="checkbox" value="carteira" checked /> Carteira</label>
             <label class="perm-check"><input type="checkbox" value="financas" checked /> Finanças</label>
+            <label class="perm-check"><input type="checkbox" value="rotinas" checked /> Rotinas</label>
+            <label class="perm-check"><input type="checkbox" value="comparador" checked /> Compras</label>
+            <label class="perm-check"><input type="checkbox" value="catalogo" /> Catálogo</label>
           </div>
         </div>
         <div class="modal-actions">
@@ -1318,9 +1210,52 @@
     </div>
   </div>
 
-  <!-- Notificações -->
+  <!-- Modal: Contrato da API (Admin) -->
+  <div id="modal-api" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-api-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-api-title">API REST — Nexus K</h2>
+          <p class="modal-subtitle">Endpoints principais da plataforma</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="endpoint-list">
+        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/carteira</code><span class="endpoint-desc">Carteira + cotações ao vivo</span></div>
+        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/financas</code><span class="endpoint-desc">Lançamentos e parcelamentos</span></div>
+        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/rotinas</code><span class="endpoint-desc">Rotinas e disparo automático</span></div>
+        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/comparador</code><span class="endpoint-desc">Ideias de compras e vendas</span></div>
+        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/jogos</code><span class="endpoint-desc">Catálogo 2027</span></div>
+        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/admin/usuarios</code><span class="endpoint-desc">Gestão de usuários (Admin)</span></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal-primary" data-close-modal type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Meta Patrimonial -->
+  <div id="modal-meta-patrimonio" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-meta-title">
+    <div class="modal-card modal-minimal">
+      <div class="modal-header">
+        <h2 id="modal-meta-title">Meta Patrimonial</h2>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-meta-patrimonio">
+        <div class="field-group">
+          <label class="field-label" for="meta-patrimonio-input">Meta em Reais (R$)</label>
+          <input id="meta-patrimonio-input" class="field-input mono" type="number" step="1000" min="100" placeholder="100000" required />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
+          <button class="btn-modal-primary" type="submit">Salvar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=18"></script>
 </body>
 </html>

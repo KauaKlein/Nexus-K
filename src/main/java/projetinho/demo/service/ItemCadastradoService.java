@@ -52,4 +52,11 @@ public class ItemCadastradoService {
 
         itemRepository.deleteById(id);
     }
+
+    public void limparTodos(Long usuarioId) {
+        List<ItemCadastrado> itens = itemRepository.findByUsuarioId(usuarioId);
+        if (!itens.isEmpty()) {
+            itemRepository.deleteAll(itens);
+        }
+    }
 }

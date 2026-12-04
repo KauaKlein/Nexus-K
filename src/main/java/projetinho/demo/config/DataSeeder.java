@@ -2,7 +2,6 @@ package projetinho.demo.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import projetinho.demo.entity.Carteira;
@@ -12,13 +11,9 @@ import projetinho.demo.repository.CarteiraRepository;
 import projetinho.demo.repository.ItemCadastradoRepository;
 import projetinho.demo.repository.UsuarioRepository;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -57,7 +52,7 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     @Override
-    public void run(String... args) throws Exception {
+    public void run(String... args) {
         // 1. Garante a conta do administrador (se configurada no .env / variáveis de ambiente)
         Usuario owner = null;
         if (ownerEmail != null && !ownerEmail.isBlank()) {
@@ -75,10 +70,20 @@ public class DataSeeder implements CommandLineRunner {
                 novo.setPermissoes(Usuario.TODAS_PERMISSOES);
                 return usuarioRepository.save(novo);
             });
-            if (owner != null && (!Boolean.TRUE.equals(owner.getAdmin()) || !Usuario.TODAS_PERMISSOES.equals(owner.getPermissoes()))) {
-                owner.setAdmin(true);
-                owner.setPermissoes(Usuario.TODAS_PERMISSOES);
-                usuarioRepository.save(owner);
+            if (owner != null) {
+                boolean changed = false;
+                if (!Boolean.TRUE.equals(owner.getAdmin()) || !Usuario.TODAS_PERMISSOES.equals(owner.getPermissoes())) {
+                    owner.setAdmin(true);
+                    owner.setPermissoes(Usuario.TODAS_PERMISSOES);
+                    changed = true;
+                }
+                if (ownerName != null && !ownerName.isBlank() && (owner.getNome() == null || owner.getNome().contains("Ã"))) {
+                    owner.setNome(ownerName.trim());
+                    changed = true;
+                }
+                if (changed) {
+                    usuarioRepository.save(owner);
+                }
             }
         }
 
@@ -92,17 +97,39 @@ public class DataSeeder implements CommandLineRunner {
                 secund.setSenha(passwordEncoder.encode(dadInitialPass));
                 secund.setProvider("LOCAL");
                 secund.setAdmin(false);
-                secund.setPermissoes("dashboard,acoes,rotinas,comparador,financas");
+                secund.setPermissoes("dashboard,acoes,carteira,rotinas,comparador,financas");
                 return usuarioRepository.save(secund);
             });
         }
 
-        // 1c. Backfill de permissões para usuários antigos sem permissões definidas
+        // 1c. Garante que sempre exista pelo menos 1 administrador
         List<Usuario> todosUsuarios = usuarioRepository.findAll();
+        boolean temAdmin = todosUsuarios.stream().anyMatch(u -> Boolean.TRUE.equals(u.getAdmin()));
+        if (!temAdmin && !todosUsuarios.isEmpty()) {
+            Usuario primeiro = todosUsuarios.stream()
+                    .min(Comparator.comparing(Usuario::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                    .orElse(null);
+            if (primeiro != null) {
+                primeiro.setAdmin(true);
+                primeiro.setPermissoes(Usuario.TODAS_PERMISSOES);
+                usuarioRepository.save(primeiro);
+                if (owner == null) {
+                    owner = primeiro;
+                }
+            }
+        }
+
+        // 1d. Backfill de permissões (garante módulo "carteira" para contas já existentes)
         List<Usuario> usuariosAtualizar = new ArrayList<>();
         for (Usuario u : todosUsuarios) {
-            if (u.getPermissoes() == null || u.getPermissoes().isBlank()) {
-                u.setPermissoes(Boolean.TRUE.equals(u.getAdmin()) ? Usuario.TODAS_PERMISSOES : Usuario.PERMISSOES_PADRAO);
+            if (Boolean.TRUE.equals(u.getAdmin()) && !Usuario.TODAS_PERMISSOES.equals(u.getPermissoes())) {
+                u.setPermissoes(Usuario.TODAS_PERMISSOES);
+                usuariosAtualizar.add(u);
+            } else if (u.getPermissoes() == null || u.getPermissoes().isBlank()) {
+                u.setPermissoes(Usuario.PERMISSOES_PADRAO);
+                usuariosAtualizar.add(u);
+            } else if (!u.getPermissoes().contains("carteira")) {
+                u.setPermissoes(u.getPermissoes() + ",carteira");
                 usuariosAtualizar.add(u);
             }
         }
@@ -115,7 +142,7 @@ public class DataSeeder implements CommandLineRunner {
         }
         final Long ownerId = owner.getId();
 
-        // 2. Vincula jogos e finanças antigos (usuarioId == null) à conta do admin
+        // 2. Vincula registros antigos sem dono ao admin (sem reimportar seed-jogos.csv — catálogo limpo para 2027)
         List<ItemCadastrado> jogosSemDono = itemRepository.findByUsuarioIdIsNull();
         if (!jogosSemDono.isEmpty()) {
             jogosSemDono.forEach(j -> j.setUsuarioId(ownerId));
@@ -126,68 +153,6 @@ public class DataSeeder implements CommandLineRunner {
         if (!financasSemDono.isEmpty()) {
             financasSemDono.forEach(f -> f.setUsuarioId(ownerId));
             carteiraRepository.saveAll(financasSemDono);
-        }
-
-        // 3. Importa seed-jogos.csv na conta do admin se ainda não existir nenhum jogo no banco
-        ClassPathResource resource = new ClassPathResource("seed-jogos.csv");
-        if (!resource.exists()) {
-            return;
-        }
-
-        List<ItemCadastrado> itensCsv = new ArrayList<>();
-        Map<String, String> capasPorNome = new HashMap<>();
-
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
-
-            String linha = reader.readLine();
-            while ((linha = reader.readLine()) != null) {
-                if (linha.isBlank()) {
-                    continue;
-                }
-                String[] partes = linha.split(";", 6);
-                if (partes.length < 5) {
-                    continue;
-                }
-
-                String nome = partes[1].trim();
-                String img = partes.length >= 6 ? partes[5].trim() : "";
-
-                if (!img.isBlank()) {
-                    capasPorNome.putIfAbsent(nome.toLowerCase(), img);
-                }
-
-                ItemCadastrado item = new ItemCadastrado();
-                item.setIdLote(Long.parseLong(partes[0].trim()));
-                item.setNome(nome);
-                item.setValorPago(Double.parseDouble(partes[2].trim()));
-                item.setValorVenda(partes[3].isBlank() ? null : Double.parseDouble(partes[3].trim()));
-                item.setStatus(Boolean.parseBoolean(partes[4].trim()));
-                item.setImg(img);
-                item.setUsuarioId(ownerId);
-
-                itensCsv.add(item);
-            }
-        }
-
-        if (itemRepository.count() == 0) {
-            itemRepository.saveAll(itensCsv);
-            return;
-        }
-
-        List<ItemCadastrado> existentes = itemRepository.findByUsuarioId(ownerId);
-        List<ItemCadastrado> paraAtualizar = new ArrayList<>();
-        for (ItemCadastrado item : existentes) {
-            if (item.getImg() == null || item.getImg().isBlank()) {
-                String capa = capasPorNome.get(item.getNome() == null ? "" : item.getNome().trim().toLowerCase());
-                if (capa != null && !capa.isBlank()) {
-                    item.setImg(capa);
-                    paraAtualizar.add(item);
-                }
-            }
-        }
-        if (!paraAtualizar.isEmpty()) {
-            itemRepository.saveAll(paraAtualizar);
         }
     }
 }

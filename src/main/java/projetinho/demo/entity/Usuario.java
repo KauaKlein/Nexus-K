@@ -12,8 +12,8 @@ import java.util.stream.Collectors;
 @Table(name = "usuarios")
 public class Usuario {
 
-    public static final String TODAS_PERMISSOES = "dashboard,acoes,rotinas,comparador,catalogo,financas";
-    public static final String PERMISSOES_PADRAO = "dashboard,acoes,rotinas,comparador";
+    public static final String TODAS_PERMISSOES = "dashboard,acoes,carteira,rotinas,comparador,catalogo,financas";
+    public static final String PERMISSOES_PADRAO = "dashboard,acoes,carteira,rotinas,comparador";
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)

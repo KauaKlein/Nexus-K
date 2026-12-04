@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 public class AdminController {
 
     private static final Set<String> MODULOS_VALIDOS = Set.of(
-            "dashboard", "acoes", "rotinas", "comparador", "catalogo", "financas"
+            "dashboard", "acoes", "carteira", "rotinas", "comparador", "catalogo", "financas"
     );
 
     private final UsuarioRepository usuarioRepository;

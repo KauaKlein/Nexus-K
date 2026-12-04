@@ -15,7 +15,9 @@ import java.util.Set;
 @RequestMapping("/api/comparador")
 public class ComparadorController {
 
-    private static final Set<String> STATUS_VALIDOS = Set.of("PESQUISANDO", "COMPRADO", "VENDIDO");
+    private static final Set<String> STATUS_VALIDOS = Set.of(
+            "PESQUISANDO", "QUERO_COMPRAR", "PRETENDO_VENDER", "COMPRADO", "VENDIDO"
+    );
 
     private final ComparadorItemRepository repository;
     private final AuthHelper authHelper;

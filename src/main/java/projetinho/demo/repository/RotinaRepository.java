@@ -9,5 +9,6 @@ import java.util.Optional;
 public interface RotinaRepository extends JpaRepository<Rotina, Long> {
     List<Rotina> findByUsuarioIdOrderByIdDesc(Long usuarioId);
     List<Rotina> findByUsuarioIdAndAtivaTrueAndMostrarNaHomeTrueOrderByIdDesc(Long usuarioId);
+    List<Rotina> findByAtivaTrueAndEnviarEmailTrue();
     Optional<Rotina> findByIdAndUsuarioId(Long id, Long usuarioId);
 }

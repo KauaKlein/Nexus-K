@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.w3c.dom.Document;
@@ -13,6 +14,7 @@ import org.w3c.dom.NodeList;
 import projetinho.demo.entity.Rotina;
 import projetinho.demo.entity.Usuario;
 import projetinho.demo.repository.RotinaRepository;
+import projetinho.demo.repository.UsuarioRepository;
 import projetinho.demo.security.AuthHelper;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -23,16 +25,17 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/api/rotinas")
 public class RotinaController {
 
     private final RotinaRepository rotinaRepository;
+    private final UsuarioRepository usuarioRepository;
     private final AuthHelper authHelper;
 
     @Autowired(required = false)
@@ -46,11 +49,14 @@ public class RotinaController {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
-    private record CacheEntry(List<Map<String, String>> noticias, java.time.Instant expiraEm) {}
-    private final Map<String, CacheEntry> rssCache = new java.util.concurrent.ConcurrentHashMap<>();
+    private record CacheEntry(List<Map<String, String>> noticias, Instant expiraEm) {}
+    private final Map<String, CacheEntry> rssCache = new ConcurrentHashMap<>();
 
-    public RotinaController(RotinaRepository rotinaRepository, AuthHelper authHelper) {
+    public RotinaController(RotinaRepository rotinaRepository,
+                            UsuarioRepository usuarioRepository,
+                            AuthHelper authHelper) {
         this.rotinaRepository = rotinaRepository;
+        this.usuarioRepository = usuarioRepository;
         this.authHelper = authHelper;
     }
 
@@ -93,7 +99,7 @@ public class RotinaController {
         Rotina r = rotinaRepository.findByIdAndUsuarioId(id, u.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rotina não encontrada."));
 
-        List<Map<String, String>> noticias = buscarNoticiasPorTipo(r.getTipo(), r.getEmpresaTicker(), r.getEmpresaNome(), 6);
+        List<Map<String, String>> noticias = buscarNoticiasPorRotina(r, 6);
         r.setUltimaExecucao(LocalDateTime.now());
         rotinaRepository.save(r);
 
@@ -126,10 +132,39 @@ public class RotinaController {
         for (Rotina r : rotinasHome) {
             Map<String, Object> card = new LinkedHashMap<>();
             card.put("rotina", r);
-            card.put("noticias", buscarNoticiasPorTipo(r.getTipo(), r.getEmpresaTicker(), r.getEmpresaNome(), 4));
+            card.put("noticias", buscarNoticiasPorRotina(r, 4));
             resposta.add(card);
         }
         return resposta;
+    }
+
+    // Disparo automático das rotinas no horário configurado (horário de Brasília)
+    @Scheduled(fixedRate = 60000)
+    public void dispararRotinasAgendadas() {
+        if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
+            return;
+        }
+        ZonedDateTime agora = ZonedDateTime.now(ZoneId.of("America/Sao_Paulo"));
+        String horaAtual = agora.format(DateTimeFormatter.ofPattern("HH:mm"));
+        LocalDate hoje = agora.toLocalDate();
+
+        List<Rotina> candidatas = rotinaRepository.findByAtivaTrueAndEnviarEmailTrue();
+        for (Rotina r : candidatas) {
+            if ("MANUAL".equalsIgnoreCase(r.getFrequencia())) continue;
+            if (!horaAtual.equals(r.getHorario())) continue;
+            if (r.getUltimaExecucao() != null && r.getUltimaExecucao().toLocalDate().equals(hoje)) continue;
+            if ("SEMANAL".equalsIgnoreCase(r.getFrequencia()) && agora.getDayOfWeek() != DayOfWeek.MONDAY) continue;
+
+            usuarioRepository.findById(r.getUsuarioId()).ifPresent(u -> {
+                List<Map<String, String>> noticias = buscarNoticiasPorRotina(r, 6);
+                String texto = montarTextoEmail(r, noticias);
+                String st = enviarEmailBriefing(u.getEmail(), r.getTitulo(), texto);
+                if ("ENVIADO".equals(st)) {
+                    r.setUltimaExecucao(LocalDateTime.now());
+                    rotinaRepository.save(r);
+                }
+            });
+        }
     }
 
     private void aplicarCampos(Rotina destino, Rotina origem) {
@@ -144,6 +179,9 @@ public class RotinaController {
         destino.setMostrarNaHome(origem.getMostrarNaHome());
         destino.setEnviarEmail(origem.getEnviarEmail());
         destino.setAtiva(origem.getAtiva());
+        destino.setPalavrasChave(origem.getPalavrasChave() != null ? origem.getPalavrasChave().trim() : "");
+        destino.setPeriodoDias(origem.getPeriodoDias());
+
         if ("EMPRESAS_IBOV".equals(tipo)) {
             String ticker = (origem.getEmpresaTicker() != null && !origem.getEmpresaTicker().isBlank())
                     ? origem.getEmpresaTicker().trim().toUpperCase()
@@ -164,27 +202,37 @@ public class RotinaController {
             case "CRIPTO" -> "Como está o Mundo Cripto";
             case "POLITICA_BR" -> "Como está a Política do Brasil";
             case "INVESTIMENTOS_BR" -> "Como estão os Investimentos no Brasil";
+            case "DIVIDENDOS_FIIS" -> "Dividendos & Fundos Imobiliários";
+            case "BIG_TECHS" -> "Big Techs & Stocks EUA";
             case "EMPRESAS_IBOV" -> "Empresa vs Ibovespa" + (empresaTicker != null && !empresaTicker.isBlank() ? " (" + empresaTicker + ")" : "");
             default -> "Rotina do Mercado";
         };
     }
 
-    private List<Map<String, String>> buscarNoticiasPorTipo(String tipo, String empresaTicker, String empresaNome, int limite) {
-        String query = switch (tipo != null ? tipo : "CRIPTO") {
-            case "CRIPTO" -> "bitcoin OR ethereum OR criptomoedas mercado cripto";
-            case "POLITICA_BR" -> "politica brasil congresso governo economia brasilia";
-            case "INVESTIMENTOS_BR" -> "selic OR tesouro direto OR investimentos brasil ibovespa renda fixa";
+    private List<Map<String, String>> buscarNoticiasPorRotina(Rotina r, int limite) {
+        String baseQuery = switch (r.getTipo() != null ? r.getTipo() : "CRIPTO") {
+            case "CRIPTO" -> "(bitcoin OR ethereum OR solana OR criptomoedas mercado cripto)";
+            case "POLITICA_BR" -> "(politica brasil congresso governo economia brasilia)";
+            case "INVESTIMENTOS_BR" -> "(selic OR tesouro direto OR investimentos brasil ibovespa renda fixa)";
+            case "DIVIDENDOS_FIIS" -> "(dividendos b3 OR fundos imobiliarios fiis ifix)";
+            case "BIG_TECHS" -> "(nvidia OR apple OR microsoft OR nasdaq wall street acoes eua)";
             case "EMPRESAS_IBOV" -> {
-                String codigo = empresaTicker != null ? empresaTicker.replace("BMFBOVESPA:", "").replace("NASDAQ:", "").replace("NYSE:", "") : "PETR4";
-                String nome = (empresaNome != null && !empresaNome.isBlank()) ? empresaNome : codigo;
-                yield codigo + " OR " + nome + " acoes ibovespa b3";
+                String codigo = r.getEmpresaTicker() != null ? r.getEmpresaTicker().replace("BMFBOVESPA:", "").replace("NASDAQ:", "").replace("NYSE:", "") : "PETR4";
+                String nome = (r.getEmpresaNome() != null && !r.getEmpresaNome().isBlank()) ? r.getEmpresaNome() : codigo;
+                yield "(" + codigo + " OR " + nome + ") (acoes OR ibovespa OR b3)";
             }
-            default -> "mercado financeiro brasil ibovespa";
+            default -> "(mercado financeiro brasil ibovespa)";
         };
+
+        String extras = (r.getPalavrasChave() != null && !r.getPalavrasChave().isBlank())
+                ? " " + r.getPalavrasChave().trim()
+                : "";
+        int dias = r.getPeriodoDias();
+        String query = baseQuery + extras + " when:" + dias + "d";
 
         String cacheKey = query + "|" + limite;
         CacheEntry cached = rssCache.get(cacheKey);
-        if (cached != null && java.time.Instant.now().isBefore(cached.expiraEm())) {
+        if (cached != null && Instant.now().isBefore(cached.expiraEm())) {
             return cached.noticias();
         }
 
@@ -234,7 +282,7 @@ public class RotinaController {
                 }
 
                 if (!resultado.isEmpty()) {
-                    rssCache.put(cacheKey, new CacheEntry(resultado, java.time.Instant.now().plus(Duration.ofMinutes(5))));
+                    rssCache.put(cacheKey, new CacheEntry(resultado, Instant.now().plus(Duration.ofMinutes(5))));
                 }
             }
         } catch (Exception ignored) {
@@ -248,9 +296,13 @@ public class RotinaController {
     private String montarTextoEmail(Rotina r, List<Map<String, String>> noticias) {
         StringBuilder sb = new StringBuilder();
         sb.append("NEXUS K — Briefing da Rotina: ").append(r.getTitulo()).append("\n");
-        sb.append("Gerado em: ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).append("\n\n");
+        sb.append("Gerado em: ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))).append("\n");
+        if (r.getPalavrasChave() != null && !r.getPalavrasChave().isBlank()) {
+            sb.append("Palavras-chave: ").append(r.getPalavrasChave()).append("\n");
+        }
+        sb.append("\n");
         if (noticias.isEmpty()) {
-            sb.append("Nenhuma notícia encontrada neste momento.\n");
+            sb.append("Nenhuma notícia encontrada neste período.\n");
         } else {
             for (int i = 0; i < noticias.size(); i++) {
                 Map<String, String> n = noticias.get(i);

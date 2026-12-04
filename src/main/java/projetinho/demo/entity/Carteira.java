@@ -1,5 +1,6 @@
 package projetinho.demo.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -24,7 +25,13 @@ public class Carteira {
 
     private LocalDate data;
 
-    @jakarta.persistence.Column(name = "usuario_id")
+    private Integer parcelasTotal;
+
+    private Integer parcelaAtual;
+
+    private String grupoParcelamento;
+
+    @Column(name = "usuario_id")
     private Long usuarioId;
 
     public Long getId() {
@@ -73,6 +80,30 @@ public class Carteira {
 
     public void setData(LocalDate data) {
         this.data = data;
+    }
+
+    public Integer getParcelasTotal() {
+        return parcelasTotal;
+    }
+
+    public void setParcelasTotal(Integer parcelasTotal) {
+        this.parcelasTotal = parcelasTotal;
+    }
+
+    public Integer getParcelaAtual() {
+        return parcelaAtual;
+    }
+
+    public void setParcelaAtual(Integer parcelaAtual) {
+        this.parcelaAtual = parcelaAtual;
+    }
+
+    public String getGrupoParcelamento() {
+        return grupoParcelamento;
+    }
+
+    public void setGrupoParcelamento(String grupoParcelamento) {
+        this.grupoParcelamento = grupoParcelamento;
     }
 
     public Long getUsuarioId() {

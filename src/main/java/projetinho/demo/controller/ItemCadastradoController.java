@@ -33,6 +33,11 @@ public class ItemCadastradoController {
         itemCadastradoService.deletar(id, authHelper.exigirPermissao("catalogo").getId());
     }
 
+    @DeleteMapping("/limpar")
+    public void limparTodos() {
+        itemCadastradoService.limparTodos(authHelper.exigirPermissao("catalogo").getId());
+    }
+
     @PutMapping("/{id}")
     public ItemCadastrado atualizar(@PathVariable Long id, @RequestBody ItemCadastrado novosDados) {
         return itemCadastradoService.atualizar(id, novosDados, authHelper.exigirPermissao("catalogo").getId());

@@ -3118,3 +3118,1001 @@ html, body {
     justify-content: space-between;
   }
 }
+
+
+/* ================= LAYOUT GLOBAL COM DOCK INFERIOR (SEM SIDEBAR) ================= */
+.layout.layout-dock {
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: none;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.layout-dock .content-area {
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+}
+
+.layout-dock .topbar {
+  padding: 14px 28px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(17, 18, 20, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.topbar-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 6px 4px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+.topbar-user-pill .profile-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
+}
+
+.topbar-user-pill .profile-name {
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+.topbar-user-pill .status-inline {
+  font-size: 10px;
+}
+
+.topbar-user-pill .btn-logout {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.layout-dock .main-scroll {
+  padding: 18px 28px 96px;
+}
+
+/* Dock inferior fixo para Desktop, Tablet e Celular */
+.bottom-dock {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 14px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: rgba(20, 22, 26, 0.92);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+}
+
+.dock-btn {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 14px;
+  min-width: 74px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.dock-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.dock-btn.active {
+  color: #fff;
+  background: rgba(82, 89, 101, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* ================= GRÁFICOS COMPACTOS & DASHBOARD RESUMO ================= */
+.tv-mini-card.compact-mini {
+  min-height: 126px;
+  padding: 2px;
+}
+
+.tv-mini-card.compact-mini .tv-mini-slot {
+  height: 124px;
+}
+
+.acoes-mini-card .tv-mini-slot {
+  height: 132px;
+}
+
+.tv-main-slot.tv-clean-slot {
+  height: 315px;
+}
+
+.news-list.news-list-compact {
+  max-height: 315px;
+}
+
+.dash-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.dash-mini-kpi {
+  text-align: left;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.dash-mini-kpi:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.dash-kpi-val {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+/* ================= CATÁLOGO COMPACTO 2027 ================= */
+.cards-grid.cards-grid-compact {
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 12px;
+}
+
+.cards-grid-compact .game-card-cover {
+  aspect-ratio: auto;
+  height: 145px;
+}
+
+.cards-grid-compact .game-card-body {
+  padding: 9px 10px 10px;
+  gap: 6px;
+}
+
+.cards-grid-compact .game-card-title {
+  font-size: 12.5px;
+  min-height: 28px;
+}
+
+.cards-grid-compact .game-card-prices {
+  font-size: 11px;
+}
+
+.cards-grid-compact .game-card-prices strong {
+  font-size: 11.5px;
+}
+
+/* ================= CARTEIRA DE INVESTIMENTOS & DONUT CHARTS ================= */
+.kpi-grid.kpi-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.carteira-analytics-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+}
+
+.donut-layout {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.donut-wrap {
+  width: 164px;
+  height: 164px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut-wrap.donut-centered {
+  margin: 0 auto 8px;
+}
+
+.donut-center-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 16px;
+}
+
+.donut-center-label span {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.donut-center-label strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.alocacao-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alocacao-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alocacao-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  gap: 8px;
+}
+
+.alocacao-dot-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.alocacao-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.aporte-inline-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 4px 10px;
+}
+
+.aporte-inline-input input {
+  width: 96px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.aporte-inline-input input:focus {
+  box-shadow: none;
+}
+
+.norte-aporte-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.norte-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+}
+
+.norte-row.prioridade {
+  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(52, 211, 153, 0.06);
+}
+
+.aporte-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.aporte-preview-pill {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.aporte-preview-pill span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.aporte-preview-pill strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.cart-tab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 11px 9px;
+  cursor: pointer;
+  position: relative;
+}
+
+.cart-tab-btn.active {
+  color: #fff;
+  font-weight: 700;
+}
+
+.cart-tab-btn.active::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 99px;
+  background: #9ca3af;
+}
+
+.cart-ativos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 14px;
+}
+
+.ativo-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.ativo-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.ativo-card.meta-atingida {
+  border-color: rgba(245, 185, 66, 0.65);
+  box-shadow: 0 0 0 1px rgba(245, 185, 66, 0.2);
+}
+
+.ativo-card-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.ativo-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #14161a;
+  border: 1px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-weight: 800;
+  font-size: 12px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.ativo-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ativo-meta-alert {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(245, 185, 66, 0.45);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ativo-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+}
+
+.ativo-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ativo-metric span {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.ativo-metric strong {
+  font-size: 13px;
+  color: #fff;
+}
+
+.rotina-templates-grid.rotina-templates-6 {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.comp-status-badge.QUERO_COMPRAR {
+  background: rgba(56, 189, 248, 0.22);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  color: #7dd3fc;
+}
+
+.comp-status-badge.PRETENDO_VENDER {
+  background: rgba(245, 185, 66, 0.2);
+  border: 1px solid rgba(245, 185, 66, 0.48);
+  color: var(--gold);
+}
+
+.parcela-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--sky);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 1180px) {
+  .rotina-templates-grid.rotina-templates-6 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .dash-summary-grid,
+  .kpi-grid.kpi-grid-4,
+  .aporte-preview-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .carteira-analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .bottom-dock {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    border-radius: 0;
+    max-width: 100%;
+    justify-content: flex-start;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+  .dock-btn {
+    min-width: 62px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .layout-dock .topbar {
+    padding: 10px 12px;
+  }
+  .topbar-user-pill .profile-info {
+    display: none;
+  }
+  .dash-summary-grid,
+  .kpi-grid.kpi-grid-4,
+  .aporte-preview-grid,
+  .rotina-templates-grid.rotina-templates-6 {
+    grid-template-columns: 1fr;
+  }
+  .donut-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .alocacao-lista {
+    width: 100%;
+  }
+}
+
+
+/* ================= REFINO MINIMALISTA, METAS E AÇÕES SINGLE-QUOTE ================= */
+.kpi-grid.kpi-grid-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.kpi-grid-5 .kpi-card {
+  padding: 16px 18px;
+  gap: 7px;
+}
+
+.kpi-grid-5 .kpi-value {
+  font-size: 24px;
+}
+
+.btn-pencil {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.btn-pencil:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.meta-tempo-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.modal-card.modal-minimal {
+  max-width: 390px;
+  padding: 20px;
+}
+
+.modal-minimal .modal-header {
+  margin-bottom: 14px;
+}
+
+.modal-minimal .field-group {
+  margin-bottom: 11px;
+}
+
+/* Ações: apenas cards compactos de cotação (Single Quote) */
+.acoes-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  gap: 12px;
+}
+
+.acoes-quote-card {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+  padding: 2px 26px 2px 4px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.acoes-quote-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.acoes-quote-card.selected {
+  border-color: rgba(156, 163, 175, 0.6);
+  box-shadow: 0 0 0 1px rgba(156, 163, 175, 0.25);
+}
+
+.acoes-quote-slot {
+  width: 100%;
+  height: 78px;
+  pointer-events: none;
+}
+
+.acoes-quote-remove {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 6px;
+  z-index: 5;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(17, 18, 20, 0.85);
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+  transition: all 0.14s ease;
+}
+
+.acoes-quote-remove:hover {
+  opacity: 1;
+  background: var(--danger-soft);
+  border-color: rgba(248, 113, 113, 0.5);
+  color: var(--danger);
+}
+
+.norte-row.pausado {
+  opacity: 0.55;
+}
+
+@media (max-width: 1280px) {
+  .kpi-grid.kpi-grid-5 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .kpi-grid.kpi-grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .kpi-grid.kpi-grid-5 {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Upload de foto moderno no modal de Ideias */
+.comp-upload-clean {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.comp-photo-dropzone {
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.comp-photo-dropzone:hover {
+  border-color: rgba(156, 163, 175, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.comp-photo-dropzone img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.comp-upload-actions {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.btn-upload-modern {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-strong);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-upload-modern:hover {
+  background: var(--accent);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+
+/* Dashboard: Ticker Tape + Segunda linha (Mercados Globais e Calendário Econômico) */
+.ticker-tape-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  height: 46px;
+}
+
+.tv-ticker-slot {
+  width: 100%;
+  height: 46px;
+}
+
+.market-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.tv-bottom-slot {
+  width: 100%;
+  height: 360px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(15, 16, 19, 0.5);
+}
+
+@media (max-width: 1020px) {
+  .market-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ================= RESPONSIVIDADE COMPLETA (NOTEBOOK + CELULAR) ================= */
+html, body, .main-scroll {
+  overflow-x: hidden;
+}
+
+.bottom-dock {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.bottom-dock::-webkit-scrollbar {
+  display: none;
+}
+
+/* Notebook (1021px - 1440px) */
+@media (max-width: 1440px) and (min-width: 1021px) {
+  .layout-dock .topbar {
+    flex-wrap: nowrap;
+    padding: 12px 20px;
+  }
+  .search-pill {
+    max-width: 340px;
+    flex: 1 1 200px;
+  }
+  .layout-dock .main-scroll {
+    padding: 14px 20px 94px;
+  }
+  .kpi-grid.kpi-grid-5 .kpi-card {
+    padding: 14px 15px;
+  }
+  .kpi-grid.kpi-grid-5 .kpi-value {
+    font-size: clamp(18px, 1.55vw, 23px);
+  }
+}
+
+/* Tablet e Notebook pequeno (<= 1020px) */
+@media (max-width: 1020px) {
+  .filter-tabs,
+  .market-asset-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-tabs::-webkit-scrollbar,
+  .market-asset-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-btn,
+  .fin-tab-btn,
+  .cart-tab-btn,
+  .comp-tab-btn,
+  .asset-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+/* Celular (<= 680px) */
+@media (max-width: 680px) {
+  .layout-dock .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .topbar-brand {
+    order: 1;
+  }
+  .topbar-brand .brand-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .topbar-brand .brand-name {
+    font-size: 16px;
+  }
+  .topbar-pills {
+    width: auto;
+    order: 2;
+    margin-left: auto;
+    gap: 6px;
+  }
+  .search-pill {
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 12px;
+  }
+  .layout-dock .main-scroll {
+    padding: 10px 12px 84px;
+    gap: 16px;
+  }
+
+  /* Dashboard no celular */
+  .tv-mini-card.compact-mini {
+    min-height: 112px;
+  }
+  .tv-mini-card.compact-mini .tv-mini-slot {
+    height: 110px;
+  }
+  .tv-main-slot.tv-clean-slot {
+    height: 255px;
+  }
+  .tv-bottom-slot {
+    height: 295px;
+  }
+  .news-list.news-list-compact {
+    max-height: 280px;
+  }
+
+  /* Ações no celular */
+  .acoes-mini-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  /* Carteira no celular: 2x2 KPIs + Meta ocupando largura total */
+  .kpi-grid.kpi-grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .kpi-grid.kpi-grid-5 .kpi-meta-card {
+    grid-column: 1 / -1;
+  }
+  .kpi-grid.kpi-grid-5 .kpi-value {
+    font-size: 19px;
+  }
+  .cart-ativos-grid {
+    grid-template-columns: 1fr;
+  }
+  .ativo-metrics-grid {
+    gap: 6px;
+    padding: 8px;
+  }
+  .ativo-metric strong {
+    font-size: 12px;
+  }
+
+  /* Finanças no celular */
+  .aporte-preview-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .aporte-preview-pill strong {
+    font-size: 13.5px;
+  }
+  .aporte-inline-input input {
+    width: 82px;
+  }
+
+  /* Rotinas: grade 2x3 compacta no celular */
+  .rotina-templates-grid.rotina-templates-6 {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .rotina-template-card {
+    padding: 10px 11px;
+  }
+  .rotina-template-card strong {
+    font-size: 12.5px;
+  }
+  .rotina-template-card span:last-child {
+    font-size: 11px;
+  }
+
+  /* Catálogo 2027 compacto no celular */
+  .cards-grid.cards-grid-compact {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+  }
+  .cards-grid-compact .game-card-cover {
+    height: 120px;
+  }
+
+  /* Modais confortáveis no celular */
+  .modal-backdrop {
+    padding: 10px;
+    align-items: flex-end;
+  }
+  .modal-card,
+  .modal-card.modal-minimal {
+    max-width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    border-radius: 18px 18px 14px 14px;
+    padding: 16px;
+  }
+  .comp-upload-clean {
+    flex-direction: row;
+    align-items: center;
+  }
+  .comp-photo-dropzone {
+    width: 66px;
+    height: 66px;
+  }
+}
