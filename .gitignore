@@ -39,3 +39,4 @@ data/
 # Variáveis de ambiente locais (nunca enviar para o Git)
 .env
 .env.*
+Aporte/

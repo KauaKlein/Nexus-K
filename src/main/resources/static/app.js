@@ -26,6 +26,7 @@ const METODOLOGIA_CARTEIRA = [
   { key: "TESOURO_CDI", label: "Tesouro / CDI", metaPct: 25, cor: "#38bdf8" },
   { key: "STOCKS_EUA", label: "Stocks EUA", metaPct: 15, cor: "#a78bfa" },
   { key: "CRIPTO", label: "Cripto", metaPct: 8, cor: "#f5b942" },
+  { key: "FIIS", label: "FIIs", metaPct: 2, cor: "#fb923c" },
 ];
 
 const DONUT_PALETTE = ["#34d399", "#38bdf8", "#a78bfa", "#f5b942", "#f87171", "#9ca3af", "#fb923c", "#2dd4bf"];
@@ -40,7 +41,11 @@ const state = {
   stockPickerCat: "todas",
   stockPickerBusca: "",
   carteiraAtivos: [],
+  cartMovimentacoes: [],
+  cartMovResumo: { proventosMes: 0, proventosTotal: 0, lucroRealizadoTotal: 0 },
+  cartMovFiltro: "todos",
   cartFiltro: "todos",
+  cartSort: "maior-total",
   aporteMensal: 1750,
   metaPatrimonio: 100000,
   rotinas: [],
@@ -74,15 +79,18 @@ const els = {
   profileAvatar: document.getElementById("profile-avatar"),
   profileName: document.getElementById("profile-name"),
   btnLogout: document.getElementById("btn-logout"),
+  btnPrivacyToggle: document.getElementById("btn-privacy-toggle"),
+  iconEyeOpen: document.getElementById("icon-eye-open"),
+  iconEyeClosed: document.getElementById("icon-eye-closed"),
   statusApi: document.getElementById("status-api"),
   inputBusca: document.getElementById("input-busca"),
   dockNavAdmin: document.getElementById("dock-nav-admin"),
   // Dashboard
   marketView: document.getElementById("dashboard-market-view"),
   tvTickerTape: document.getElementById("tv-ticker-tape"),
-  tvMiniDolar: document.getElementById("tv-mini-dolar"),
-  tvMiniIbov: document.getElementById("tv-mini-ibov"),
-  tvMiniBtc: document.getElementById("tv-mini-btc"),
+  dashNativeDolar: document.getElementById("dash-native-dolar"),
+  dashNativeIbov: document.getElementById("dash-native-ibov"),
+  dashNativeBtc: document.getElementById("dash-native-btc"),
   tvMainChart: document.getElementById("tv-main-chart"),
   tvMarketOverview: document.getElementById("tv-market-overview"),
   tvEconomicCalendar: document.getElementById("tv-economic-calendar"),
@@ -149,13 +157,34 @@ const els = {
   modalMetaPatrimonio: document.getElementById("modal-meta-patrimonio"),
   formMetaPatrimonio: document.getElementById("form-meta-patrimonio"),
   metaPatrimonioInput: document.getElementById("meta-patrimonio-input"),
+  btnNovoLancamento: document.getElementById("btn-novo-lancamento"),
+  btnCarteiraExportar: document.getElementById("btn-carteira-exportar"),
+  btnCarteiraImportar: document.getElementById("btn-carteira-importar"),
+  cartImportFile: document.getElementById("cart-import-file"),
+  cartSort: document.getElementById("cart-sort"),
+  cartEvolucaoChart: document.getElementById("cart-evolucao-chart"),
+  cartEvolucaoSub: document.getElementById("cart-evolucao-sub"),
+  cartMovLista: document.getElementById("cart-mov-lista"),
+  movProventosMes: document.getElementById("mov-proventos-mes"),
+  movProventosTotal: document.getElementById("mov-proventos-total"),
+  movLucroRealizado: document.getElementById("mov-lucro-realizado"),
   modalAporteAtivo: document.getElementById("modal-aporte-ativo"),
   modalAporteTitle: document.getElementById("modal-aporte-title"),
   modalAporteSub: document.getElementById("modal-aporte-sub"),
   formAporteAtivo: document.getElementById("form-aporte-ativo"),
+  aporteAtivoClasse: document.getElementById("aporte-ativo-classe"),
   aporteAtivoId: document.getElementById("aporte-ativo-id"),
+  aporteNovoTickerGroup: document.getElementById("aporte-novo-ticker-group"),
+  aporteNovoTicker: document.getElementById("aporte-novo-ticker"),
+  aporteAtivoTipo: document.getElementById("aporte-ativo-tipo"),
+  aporteAtivoMoeda: document.getElementById("aporte-ativo-moeda"),
+  aporteAtivoData: document.getElementById("aporte-ativo-data"),
+  aporteQtdGroup: document.getElementById("aporte-qtd-group"),
+  aportePrecoGroup: document.getElementById("aporte-preco-group"),
+  aporteValoresRow: document.getElementById("aporte-valores-row"),
   aporteAtivoQtd: document.getElementById("aporte-ativo-qtd"),
   aporteAtivoPreco: document.getElementById("aporte-ativo-preco"),
+  aporteAtivoTotal: document.getElementById("aporte-ativo-total"),
   aportePmPreview: document.getElementById("aporte-pm-preview"),
   // Finanças
   financasView: document.getElementById("financas-view"),
@@ -474,7 +503,7 @@ function aplicarNavegacao(nav) {
     atualizarResumoDashboard();
     if (temPermissao("rotinas")) carregarBriefingsHome();
   } else if (destino === "acoes") {
-    renderAcoesView();
+    renderAcoesView(false);
   } else if (destino === "carteira") {
     renderCarteira();
     carregarCarteira(true);
@@ -733,7 +762,7 @@ function atualizarResumoDashboard() {
 function resolverLogoTicker(ativo) {
   if (ativo.logoUrl && ativo.logoUrl.trim()) return ativo.logoUrl.trim();
   const clean = String(ativo.ticker || "").trim().toUpperCase().replace(/^.*:/, "").replace(".SA", "");
-  if (ativo.categoria === "ACOES_BR") {
+  if (ativo.categoria === "ACOES_BR" || ativo.categoria === "FIIS") {
     return `https://icons.brapi.dev/icons/${clean}.svg`;
   }
   if (ativo.categoria === "STOCKS_EUA") {
@@ -747,7 +776,7 @@ function resolverLogoTicker(ativo) {
 }
 
 function calcularTotaisPorCategoria() {
-  const porCat = { ACOES_BR: 0, TESOURO_CDI: 0, STOCKS_EUA: 0, CRIPTO: 0 };
+  const porCat = { ACOES_BR: 0, FIIS: 0, TESOURO_CDI: 0, STOCKS_EUA: 0, CRIPTO: 0 };
   let total = 0;
   let investido = 0;
   state.carteiraAtivos.forEach((a) => {
@@ -780,6 +809,7 @@ async function carregarCarteira(comCotacao = true) {
   }
   renderCarteira();
   atualizarResumoDashboard();
+  carregarMovimentacoesCarteira();
 }
 
 function renderCarteira() {
@@ -838,11 +868,35 @@ function renderCarteira() {
     );
   });
 
+  // Ordenação dos ativos
+  const calcTotal = (a) => (Number(a.quantidade) || 0) * (Number(a.precoAtual ?? a.precoMedio) || 0);
+  const calcVarPct = (a) => {
+    const pm = Number(a.precoMedio) || 0;
+    const atual = Number(a.precoAtual ?? pm) || 0;
+    return pm > 0 ? ((atual - pm) / pm) * 100 : 0;
+  };
+  filtrados.sort((a, b) => {
+    switch (state.cartSort) {
+      case "alfabetica":
+        return String(a.ticker || "").localeCompare(String(b.ticker || ""), "pt-BR");
+      case "menor-total":
+        return calcTotal(a) - calcTotal(b);
+      case "maiores-altas":
+        return calcVarPct(b) - calcVarPct(a);
+      case "maiores-baixas":
+        return calcVarPct(a) - calcVarPct(b);
+      case "maior-total":
+      default:
+        return calcTotal(b) - calcTotal(a);
+    }
+  });
+
   els.cartEmptyState.classList.toggle("hidden", filtrados.length > 0);
   els.cartAtivosGrid.innerHTML = "";
 
   const catLabels = {
     ACOES_BR: "Ações BR",
+    FIIS: "FIIs",
     TESOURO_CDI: "Tesouro / CDI",
     STOCKS_EUA: "Stocks EUA",
     CRIPTO: "Cripto",
@@ -932,6 +986,296 @@ function renderCarteira() {
     card.querySelector(".btn-ativo-del").addEventListener("click", () => excluirAtivo(a));
     els.cartAtivosGrid.appendChild(card);
   });
+
+  renderEvolucaoPatrimonial(total, investido);
+  renderMovimentacoesCarteira();
+}
+
+// ================= EVOLUÇÃO PATRIMONIAL + EXTRATO & PROVENTOS + BACKUP =================
+async function carregarMovimentacoesCarteira() {
+  try {
+    const resp = await apiRequest(`${API_CARTEIRA}/movimentacoes`);
+    if (resp && typeof resp === "object") {
+      state.cartMovimentacoes = Array.isArray(resp.itens) ? resp.itens : [];
+      state.cartMovResumo = {
+        proventosMes: Number(resp.proventosMes) || 0,
+        proventosTotal: Number(resp.proventosTotal) || 0,
+        lucroRealizadoTotal: Number(resp.lucroRealizadoTotal) || 0,
+      };
+      renderMovimentacoesCarteira();
+      const { total, investido } = calcularTotaisPorCategoria();
+      renderEvolucaoPatrimonial(total, investido);
+    }
+  } catch {
+  }
+}
+
+function renderMovimentacoesCarteira() {
+  if (!els.cartMovLista) return;
+  const r = state.cartMovResumo || { proventosMes: 0, proventosTotal: 0, lucroRealizadoTotal: 0 };
+  if (els.movProventosMes) els.movProventosMes.textContent = formatarMoeda(r.proventosMes);
+  if (els.movProventosTotal) els.movProventosTotal.textContent = formatarMoeda(r.proventosTotal);
+  if (els.movLucroRealizado) {
+    const lr = r.lucroRealizadoTotal;
+    els.movLucroRealizado.textContent = `${lr > 0 ? "+" : ""}${formatarMoeda(lr)}`;
+    els.movLucroRealizado.className = `mono ${lr > 0 ? "positive" : lr < 0 ? "negative" : ""}`;
+  }
+
+  const filtro = state.cartMovFiltro || "todos";
+  const lista = state.cartMovimentacoes.filter((m) => {
+    if (filtro === "todos") return true;
+    if (filtro === "PROVENTO") return m.tipo === "DIVIDENDO" || m.tipo === "JCP";
+    return m.tipo === filtro;
+  });
+
+  if (!lista.length) {
+    els.cartMovLista.innerHTML = `<div class="cat-empty">Nenhum lançamento registrado ainda. Use <strong>+ Novo Lançamento</strong> para registrar compras, vendas ou dividendos.</div>`;
+    return;
+  }
+
+  els.cartMovLista.innerHTML = "";
+  lista.slice(0, 40).forEach((m) => {
+    const isProv = m.tipo === "DIVIDENDO" || m.tipo === "JCP";
+    const badgeCls = isProv ? "provento" : m.tipo === "VENDA" ? "venda" : "compra";
+    const badgeTxt = isProv ? "PROVENTO" : m.tipo === "VENDA" ? "VENDA" : "COMPRA";
+    const subParts = [formatarDataBr(m.dataOperacao)];
+    if (!isProv && Number(m.quantidade) > 0) {
+      subParts.push(`${formatarQtd(m.quantidade)} un.`);
+      if (Number(m.precoUnitario) > 0) subParts.push(`@ ${formatarMoeda(m.precoUnitario)}`);
+    }
+    if (m.observacao) subParts.push(m.observacao);
+
+    let lucroHtml = "";
+    if (m.tipo === "VENDA" && m.lucroRealizado != null) {
+      const lr = Number(m.lucroRealizado);
+      const sinal = lr >= 0 ? "+" : "";
+      lucroHtml = `<span class="mov-row-lucro mono ${lr >= 0 ? "positive" : "negative"}">${sinal}${formatarMoeda(lr)}</span>`;
+    }
+
+    const row = document.createElement("div");
+    row.className = "mov-row";
+    row.innerHTML = `
+      <div class="mov-row-left">
+        <span class="mov-type-badge ${badgeCls}">${badgeTxt}</span>
+        <div class="mov-row-meta">
+          <span class="mov-row-title">${escapeHtml(m.ticker)}</span>
+          <span class="mov-row-sub">${escapeHtml(subParts.join(" • "))}</span>
+        </div>
+      </div>
+      <div class="mov-row-right">
+        <div class="mov-row-vals">
+          <span class="mov-row-val mono">${isProv ? "+" : ""}${formatarMoeda(m.valorTotal)}</span>
+          ${lucroHtml}
+        </div>
+        <button class="mov-del-btn" type="button" title="Excluir registro">✕</button>
+      </div>
+    `;
+    row.querySelector(".mov-del-btn").addEventListener("click", () => excluirMovimentacao(m));
+    els.cartMovLista.appendChild(row);
+  });
+}
+
+async function excluirMovimentacao(m) {
+  const ok = await confirmarAcao({
+    titulo: `Excluir registro de ${m.ticker}?`,
+    mensagem: "Remove apenas este registro do extrato (a posição atual do ativo permanece intacta).",
+    textoConfirmar: "Excluir",
+  });
+  if (!ok) return;
+  try {
+    await apiRequest(`${API_CARTEIRA}/movimentacoes/${m.id}`, { method: "DELETE" });
+    showToast("Registro removido do extrato.", "info");
+    await carregarMovimentacoesCarteira();
+  } catch (err) {
+    showToast(`Erro ao excluir registro (${err.message})`, "error");
+  }
+}
+
+document.querySelectorAll(".mov-tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.cartMovFiltro = btn.dataset.movFilter || "todos";
+    document.querySelectorAll(".mov-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderMovimentacoesCarteira();
+  });
+});
+
+function salvarSnapshotMensal(totalPatrimonio, totalInvestido) {
+  if (totalPatrimonio <= 0 && totalInvestido <= 0) return {};
+  const email = state.usuario && state.usuario.email ? state.usuario.email.toLowerCase() : "default";
+  const key = `nexus_k_evolucao_${email}`;
+  let mapa = {};
+  try {
+    mapa = JSON.parse(localStorage.getItem(key) || "{}") || {};
+  } catch {
+    mapa = {};
+  }
+  const ym = new Date().toISOString().slice(0, 7);
+  mapa[ym] = { pat: Math.round(totalPatrimonio * 100) / 100, inv: Math.round(totalInvestido * 100) / 100 };
+  try { localStorage.setItem(key, JSON.stringify(mapa)); } catch {}
+  return mapa;
+}
+
+function renderEvolucaoPatrimonial(totalPatrimonio, totalInvestido) {
+  if (!els.cartEvolucaoChart) return;
+  const snapshots = salvarSnapshotMensal(totalPatrimonio, totalInvestido);
+  const mesesSet = new Set(Object.keys(snapshots));
+  state.cartMovimentacoes.forEach((m) => {
+    if (m.dataOperacao && String(m.dataOperacao).length >= 7) {
+      mesesSet.add(String(m.dataOperacao).slice(0, 7));
+    }
+  });
+  const ymAtual = new Date().toISOString().slice(0, 7);
+  mesesSet.add(ymAtual);
+
+  let meses = Array.from(mesesSet).sort().slice(-12);
+  // Se só houver 1 mês, cria ponto inicial (início do mês) -> atual para desenhar a evolução
+  let pontos = [];
+  if (meses.length === 1) {
+    pontos = [
+      { label: "Início", inv: totalInvestido, pat: totalInvestido },
+      { label: ymAtual.slice(5) + "/" + ymAtual.slice(2, 4), inv: totalInvestido, pat: totalPatrimonio },
+    ];
+  } else {
+    pontos = meses.map((ym) => {
+      const snap = snapshots[ym];
+      const lbl = ym.slice(5) + "/" + ym.slice(2, 4);
+      if (ym === ymAtual) {
+        return { label: lbl, inv: totalInvestido, pat: totalPatrimonio };
+      }
+      if (snap) {
+        return { label: lbl, inv: Number(snap.inv) || 0, pat: Number(snap.pat) || 0 };
+      }
+      // Estimativa acumulada de aportes até aquele mês
+      const invAteMes = state.cartMovimentacoes
+        .filter((m) => m.dataOperacao && String(m.dataOperacao).slice(0, 7) <= ym)
+        .reduce((acc, m) => {
+          if (m.tipo === "COMPRA") return acc + (Number(m.valorTotal) || 0);
+          if (m.tipo === "VENDA") return Math.max(0, acc - (Number(m.valorTotal) || 0));
+          return acc;
+        }, 0);
+      return { label: lbl, inv: invAteMes, pat: invAteMes };
+    });
+  }
+
+  const meta = Number(state.metaPatrimonio) || 100000;
+  const maxDados = Math.max(...pontos.flatMap((p) => [p.pat, p.inv]), 100);
+  const mostrarMeta = meta <= maxDados * 2.2;
+  const maxY = Math.max(maxDados * 1.15, mostrarMeta ? meta * 1.08 : maxDados * 1.15);
+
+  const W = 540;
+  const H = 220;
+  const padL = 56;
+  const padR = 18;
+  const padT = 18;
+  const padB = 30;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const getX = (i) => padL + (pontos.length > 1 ? (i / (pontos.length - 1)) * plotW : plotW / 2);
+  const getY = (v) => padT + plotH - Math.max(0, Math.min(1, v / maxY)) * plotH;
+
+  const patPts = pontos.map((p, i) => `${getX(i).toFixed(1)},${getY(p.pat).toFixed(1)}`).join(" ");
+  const invPts = pontos.map((p, i) => `${getX(i).toFixed(1)},${getY(p.inv).toFixed(1)}`).join(" ");
+  const areaPts = `${getX(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${patPts} ${getX(pontos.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+    const val = maxY * f;
+    const y = getY(val).toFixed(1);
+    const shortVal = val >= 1000 ? `${(val / 1000).toFixed(val >= 10000 ? 0 : 1)}k` : `${Math.round(val)}`;
+    return `
+      <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
+      <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="#71717a" font-size="10" font-family="Inter, sans-serif">${shortVal}</text>
+    `;
+  }).join("");
+
+  const xLabels = pontos.map((p, i) => `
+    <text x="${getX(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#71717a" font-size="10" font-family="Inter, sans-serif">${p.label}</text>
+  `).join("");
+
+  const metaLine = mostrarMeta
+    ? `<line x1="${padL}" y1="${getY(meta).toFixed(1)}" x2="${W - padR}" y2="${getY(meta).toFixed(1)}" stroke="#f5b942" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.8" />`
+    : "";
+
+  const circles = pontos.map((p, i) => `
+    <circle cx="${getX(i).toFixed(1)}" cy="${getY(p.pat).toFixed(1)}" r="3.5" fill="#34d399" stroke="#121418" stroke-width="1.5">
+      <title>${p.label} — Patrimônio: ${formatarMoeda(p.pat)} | Investido: ${formatarMoeda(p.inv)}</title>
+    </circle>
+  `).join("");
+
+  const pctMeta = meta > 0 ? Math.min(100, (totalPatrimonio / meta) * 100) : 0;
+  if (els.cartEvolucaoSub) {
+    els.cartEvolucaoSub.textContent = `${pctMeta.toFixed(1)}% da meta de ${formatarMoeda(meta)}`;
+  }
+
+  els.cartEvolucaoChart.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Evolução patrimonial">
+      <defs>
+        <linearGradient id="evoPatGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#34d399" stop-opacity="0.25"/>
+          <stop offset="100%" stop-color="#34d399" stop-opacity="0.01"/>
+        </linearGradient>
+      </defs>
+      ${gridLines}
+      ${metaLine}
+      <polygon points="${areaPts}" fill="url(#evoPatGrad)" />
+      <polyline points="${invPts}" fill="none" stroke="#9ca3af" stroke-width="1.8" stroke-dasharray="4 3" />
+      <polyline points="${patPts}" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+      ${circles}
+      ${xLabels}
+    </svg>
+  `;
+}
+
+if (els.btnCarteiraExportar) {
+  els.btnCarteiraExportar.addEventListener("click", async () => {
+    try {
+      const backup = await apiRequest(`${API_CARTEIRA}/exportar`);
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nexus-k-carteira-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Backup da carteira exportado!", "success");
+    } catch (err) {
+      showToast(`Erro ao exportar (${err.message})`, "error");
+    }
+  });
+}
+
+if (els.btnCarteiraImportar && els.cartImportFile) {
+  els.btnCarteiraImportar.addEventListener("click", () => els.cartImportFile.click());
+  els.cartImportFile.addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const totalAtivos = Array.isArray(parsed.ativos) ? parsed.ativos.length : 0;
+      if (totalAtivos === 0) {
+        showToast("Arquivo de backup sem ativos válidos.", "error");
+        return;
+      }
+      const ok = await confirmarAcao({
+        titulo: `Importar ${totalAtivos} ativos?`,
+        mensagem: "Os ativos do backup serão mesclados na sua carteira atual.",
+        textoConfirmar: "Importar",
+      });
+      if (!ok) return;
+      const res = await apiRequest(`${API_CARTEIRA}/importar`, {
+        method: "POST",
+        body: JSON.stringify(parsed),
+      });
+      showToast(`Importado: ${res.criados} novos, ${res.atualizados} atualizados!`, "success");
+      await carregarCarteira(true);
+    } catch (err) {
+      showToast(`Erro ao importar backup (${err.message})`, "error");
+    }
+  });
 }
 
 function abrirModalAtivo(ativo = null) {
@@ -957,36 +1301,298 @@ function abrirModalAtivo(ativo = null) {
 }
 
 let ativoSelecionadoAporte = null;
+let aporteUltimoCampo = "preco"; // "preco" | "total"
+
+function formatarQtd(valor) {
+  const n = Number(valor) || 0;
+  if (Number.isInteger(n)) return String(n);
+  return Number(n.toFixed(8)).toString();
+}
+
+function obterDolarCarteira() {
+  const comDolar = state.carteiraAtivos.find((a) => Number(a.dolarBrl) > 0);
+  return comDolar ? Number(comDolar.dolarBrl) : 5.7;
+}
+
+function popularSelectAtivosAporte(classe, idSelecionado) {
+  if (!classe) {
+    els.aporteAtivoId.disabled = true;
+    els.aporteAtivoId.innerHTML = `<option value="" disabled selected>Selecione a classe primeiro...</option>`;
+    els.aporteAtivoId.value = "";
+    ativoSelecionadoAporte = null;
+    atualizarModoNovoAtivoAporte();
+    atualizarCabecalhoAporte();
+    return;
+  }
+
+  const daClasse = state.carteiraAtivos
+    .filter((a) => a.categoria === classe)
+    .sort((a, b) => String(a.ticker).localeCompare(String(b.ticker)));
+
+  els.aporteAtivoId.disabled = false;
+  const placeholder = `<option value="" disabled ${!idSelecionado ? "selected" : ""}>Selecione o ativo...</option>`;
+  const opcoesAtivos = daClasse
+    .map((a) => `<option value="${a.id}">${a.ticker}${a.nome && a.nome !== a.ticker ? ` — ${a.nome}` : ""}</option>`)
+    .join("");
+  const opcaoNovo = `<option value="__NOVO__">+ Cadastrar novo ativo...</option>`;
+  els.aporteAtivoId.innerHTML = placeholder + opcoesAtivos + opcaoNovo;
+
+  if (idSelecionado) {
+    els.aporteAtivoId.value = String(idSelecionado);
+  } else {
+    els.aporteAtivoId.value = "";
+  }
+  const ativo = idSelecionado
+    ? state.carteiraAtivos.find((a) => String(a.id) === String(idSelecionado))
+    : null;
+  ativoSelecionadoAporte = ativo || null;
+  atualizarModoNovoAtivoAporte();
+  atualizarCabecalhoAporte();
+}
+
+function atualizarModoNovoAtivoAporte() {
+  const isNovo = els.aporteAtivoId.value === "__NOVO__";
+  if (els.aporteNovoTickerGroup) {
+    els.aporteNovoTickerGroup.classList.toggle("hidden", !isNovo);
+  }
+  if (els.aporteNovoTicker) {
+    els.aporteNovoTicker.required = isNovo;
+    if (!isNovo) els.aporteNovoTicker.value = "";
+  }
+  if (isNovo) {
+    els.aporteAtivoTipo.value = "COMPRA";
+    syncSegButtons("aporte-ativo-tipo", "COMPRA");
+    atualizarVisibilidadeAporte();
+  }
+}
+
+function atualizarCabecalhoAporte() {
+  if (els.aporteAtivoId.value === "__NOVO__") {
+    els.modalAporteTitle.textContent = "Novo Ativo na Carteira";
+    els.modalAporteSub.textContent = "Informe o código, quantidade e valor pago";
+    return;
+  }
+  if (!ativoSelecionadoAporte) {
+    els.modalAporteTitle.textContent = "Novo Lançamento";
+    els.modalAporteSub.textContent = "Compra ou venda com cálculo automático de PM";
+    return;
+  }
+  els.modalAporteTitle.textContent = `Novo Lançamento — ${ativoSelecionadoAporte.ticker}`;
+  els.modalAporteSub.textContent = `Atual: ${formatarQtd(ativoSelecionadoAporte.quantidade)} un. • PM: ${formatarMoeda(ativoSelecionadoAporte.precoMedio)}`;
+}
+
+function syncSegButtons(targetId, val) {
+  const group = document.querySelector(`.seg-toggle[data-seg-target="${targetId}"]`);
+  if (!group) return;
+  group.querySelectorAll(".seg-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.segVal === val);
+  });
+}
+
 function abrirModalAporteAtivo(ativo) {
-  ativoSelecionadoAporte = ativo;
-  els.modalAporteTitle.textContent = `Novo Aporte — ${ativo.ticker}`;
-  els.modalAporteSub.textContent = `Atual: ${ativo.quantidade} un. • Preço Médio: ${formatarMoeda(ativo.precoMedio)}`;
-  els.aporteAtivoId.value = ativo.id;
+  const classeInicial = ativo ? ativo.categoria : "";
+  if (els.aporteAtivoClasse) {
+    els.aporteAtivoClasse.value = classeInicial;
+  }
+  popularSelectAtivosAporte(classeInicial, ativo ? ativo.id : null);
+  els.aporteAtivoTipo.value = "COMPRA";
+  els.aporteAtivoMoeda.value = classeInicial === "STOCKS_EUA" ? "USD" : "BRL";
+  syncSegButtons("aporte-ativo-tipo", "COMPRA");
+  syncSegButtons("aporte-ativo-moeda", els.aporteAtivoMoeda.value);
+  if (els.aporteAtivoData) {
+    els.aporteAtivoData.value = new Date().toISOString().slice(0, 10);
+  }
   els.aporteAtivoQtd.value = "";
-  els.aporteAtivoPreco.value = ativo.precoAtual ?? ativo.precoMedio ?? "";
+  els.aporteAtivoPreco.value = "";
+  els.aporteAtivoTotal.value = "";
+  aporteUltimoCampo = "preco";
+  atualizarVisibilidadeAporte();
   atualizarPreviewNovoPm();
   els.modalAporteAtivo.classList.remove("hidden");
-  setTimeout(() => els.aporteAtivoQtd.focus(), 30);
+  setTimeout(() => (ativo ? els.aporteAtivoQtd.focus() : els.aporteAtivoClasse.focus()), 30);
+}
+
+function atualizarVisibilidadeAporte() {
+  const tipo = els.aporteAtivoTipo.value || "COMPRA";
+  const isVenda = tipo === "VENDA";
+  const isProvento = tipo === "DIVIDENDO";
+  const lblPreco = document.querySelector('label[for="aporte-ativo-preco"]');
+  const lblTotal = document.querySelector('label[for="aporte-ativo-total"]');
+  if (els.aporteQtdGroup) els.aporteQtdGroup.classList.toggle("hidden", isProvento);
+  if (els.aportePrecoGroup) els.aportePrecoGroup.classList.toggle("hidden", isProvento);
+  if (els.aporteAtivoQtd) els.aporteAtivoQtd.required = !isProvento;
+  if (lblPreco) lblPreco.textContent = isVenda ? "Preço vendido (opcional)" : "Preço unitário";
+  if (lblTotal) lblTotal.textContent = isProvento ? "Valor recebido" : (isVenda ? "Valor vendido (opcional)" : "Valor total");
+}
+
+function calcularValoresAporteBrl() {
+  const qNova = Number(els.aporteAtivoQtd.value) || 0;
+  const moeda = els.aporteAtivoMoeda.value || "BRL";
+  const fator = moeda === "USD" ? obterDolarCarteira() : 1;
+  const precoInput = els.aporteAtivoPreco.value !== "" ? Number(els.aporteAtivoPreco.value) : null;
+  const totalInput = els.aporteAtivoTotal.value !== "" ? Number(els.aporteAtivoTotal.value) : null;
+
+  let valorTotalBrl = 0;
+  let precoUnitBrl = 0;
+  if (aporteUltimoCampo === "total" && totalInput !== null && totalInput >= 0 && qNova > 0) {
+    valorTotalBrl = totalInput * fator;
+    precoUnitBrl = valorTotalBrl / qNova;
+  } else if (precoInput !== null && precoInput >= 0 && qNova > 0) {
+    precoUnitBrl = precoInput * fator;
+    valorTotalBrl = precoUnitBrl * qNova;
+  } else if (totalInput !== null && totalInput >= 0 && qNova > 0) {
+    valorTotalBrl = totalInput * fator;
+    precoUnitBrl = valorTotalBrl / qNova;
+  }
+  return { qNova, moeda, fator, valorTotalBrl, precoUnitBrl };
 }
 
 function atualizarPreviewNovoPm() {
-  if (!ativoSelecionadoAporte) return;
-  const qAtual = Number(ativoSelecionadoAporte.quantidade) || 0;
-  const pmAtual = Number(ativoSelecionadoAporte.precoMedio) || 0;
-  const qNova = Number(els.aporteAtivoQtd.value) || 0;
-  const pNovo = Number(els.aporteAtivoPreco.value) || 0;
-  if (qNova <= 0) {
-    els.aportePmPreview.textContent = "Informe a quantidade comprada para ver o novo preço médio.";
+  const isNovo = els.aporteAtivoId.value === "__NOVO__";
+  const { qNova, moeda, fator, valorTotalBrl, precoUnitBrl } = calcularValoresAporteBrl();
+
+  if (isNovo) {
+    if (qNova <= 0 || (valorTotalBrl <= 0 && precoUnitBrl <= 0)) {
+      els.aportePmPreview.classList.add("hidden");
+      return;
+    }
+    els.aportePmPreview.classList.remove("hidden");
+    const pmInicial = valorTotalBrl / qNova;
+    const usdHint = moeda === "USD" ? ` (US$ a R$ ${fator.toFixed(2)})` : "";
+    els.aportePmPreview.textContent = `Novo ativo: ${formatarQtd(qNova)} un. • PM inicial: ${formatarMoeda(pmInicial)} • Total: ${formatarMoeda(valorTotalBrl)}${usdHint}`;
     return;
   }
-  const qTotal = qAtual + qNova;
-  const novoPm = (qAtual * pmAtual + qNova * pNovo) / qTotal;
-  els.aportePmPreview.textContent = `Novo total: ${qTotal} un. • Novo Preço Médio: ${formatarMoeda(novoPm)} (aporte de ${formatarMoeda(qNova * pNovo)})`;
+
+  if (!ativoSelecionadoAporte) {
+    els.aportePmPreview.classList.add("hidden");
+    return;
+  }
+  const tipo = els.aporteAtivoTipo.value || "COMPRA";
+  if (tipo === "DIVIDENDO") {
+    const valInput = Number(els.aporteAtivoTotal.value) || 0;
+    const fatorUsd = (els.aporteAtivoMoeda.value || "BRL") === "USD" ? obterDolarCarteira() : 1;
+    const valBrl = valInput * fatorUsd;
+    if (valBrl <= 0) {
+      els.aportePmPreview.classList.add("hidden");
+      return;
+    }
+    els.aportePmPreview.classList.remove("hidden");
+    els.aportePmPreview.textContent = `Provento em ${ativoSelecionadoAporte.ticker}: +${formatarMoeda(valBrl)} (não altera quantidade nem PM)`;
+    return;
+  }
+  const qAtual = Number(ativoSelecionadoAporte.quantidade) || 0;
+  const pmAtual = Number(ativoSelecionadoAporte.precoMedio) || 0;
+
+  if (qNova <= 0) {
+    els.aportePmPreview.classList.add("hidden");
+    return;
+  }
+
+  if (tipo === "VENDA") {
+    els.aportePmPreview.classList.remove("hidden");
+    if (qNova > qAtual + 1e-8) {
+      els.aportePmPreview.textContent = `Quantidade maior que a posição atual (${formatarQtd(qAtual)} un.).`;
+      return;
+    }
+    const qRestante = Math.max(0, Math.round((qAtual - qNova) * 1e8) / 1e8);
+    let resultadoTxt = "";
+    if (valorTotalBrl > 0) {
+      const custoVendido = qNova * pmAtual;
+      const lucroRealizado = valorTotalBrl - custoVendido;
+      const pctRealizado = custoVendido > 0 ? (lucroRealizado / custoVendido) * 100 : 0;
+      const sinal = lucroRealizado >= 0 ? "+" : "";
+      resultadoTxt = ` • Resultado: ${sinal}${formatarMoeda(lucroRealizado)} (${sinal}${pctRealizado.toFixed(1)}%)`;
+    }
+    const posTxt = qRestante === 0 ? "Posição zerada" : `Nova posição: ${formatarQtd(qRestante)} un. • PM mantido: ${formatarMoeda(pmAtual)}`;
+    els.aportePmPreview.textContent = `${posTxt}${resultadoTxt}`;
+    return;
+  }
+
+  if (valorTotalBrl <= 0 && precoUnitBrl <= 0) {
+    els.aportePmPreview.classList.add("hidden");
+    return;
+  }
+
+  els.aportePmPreview.classList.remove("hidden");
+  const qTotal = Math.round((qAtual + qNova) * 1e8) / 1e8;
+  const novoPm = (qAtual * pmAtual + valorTotalBrl) / qTotal;
+  const usdHint = moeda === "USD" ? ` (US$ a R$ ${fator.toFixed(2)})` : "";
+  els.aportePmPreview.textContent = `Novo total: ${formatarQtd(qTotal)} un. • Novo PM: ${formatarMoeda(novoPm)}${usdHint}`;
 }
 
-els.aporteAtivoQtd.addEventListener("input", atualizarPreviewNovoPm);
-els.aporteAtivoPreco.addEventListener("input", atualizarPreviewNovoPm);
+document.querySelectorAll(".seg-toggle").forEach((group) => {
+  const targetId = group.dataset.segTarget;
+  const hiddenInput = document.getElementById(targetId);
+  group.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.dataset.segVal;
+      if (hiddenInput) hiddenInput.value = val;
+      syncSegButtons(targetId, val);
+      atualizarVisibilidadeAporte();
+      atualizarPreviewNovoPm();
+    });
+  });
+});
 
+if (els.aporteAtivoClasse) {
+  els.aporteAtivoClasse.addEventListener("change", () => {
+    const classe = els.aporteAtivoClasse.value;
+    popularSelectAtivosAporte(classe, null);
+    const moedaSug = classe === "STOCKS_EUA" ? "USD" : "BRL";
+    els.aporteAtivoMoeda.value = moedaSug;
+    syncSegButtons("aporte-ativo-moeda", moedaSug);
+    atualizarPreviewNovoPm();
+  });
+}
+
+els.aporteAtivoId.addEventListener("change", () => {
+  const val = els.aporteAtivoId.value;
+  ativoSelecionadoAporte = val && val !== "__NOVO__"
+    ? state.carteiraAtivos.find((a) => String(a.id) === String(val)) || null
+    : null;
+  atualizarModoNovoAtivoAporte();
+  atualizarCabecalhoAporte();
+  atualizarPreviewNovoPm();
+  if (val === "__NOVO__" && els.aporteNovoTicker) {
+    setTimeout(() => els.aporteNovoTicker.focus(), 20);
+  }
+});
+
+els.aporteAtivoQtd.addEventListener("input", () => {
+  const q = Number(els.aporteAtivoQtd.value) || 0;
+  if (q > 0) {
+    if (aporteUltimoCampo === "total" && els.aporteAtivoTotal.value !== "") {
+      els.aporteAtivoPreco.value = (Number(els.aporteAtivoTotal.value) / q).toFixed(4);
+    } else if (aporteUltimoCampo === "preco" && els.aporteAtivoPreco.value !== "") {
+      els.aporteAtivoTotal.value = (Number(els.aporteAtivoPreco.value) * q).toFixed(2);
+    }
+  }
+  atualizarPreviewNovoPm();
+});
+
+els.aporteAtivoPreco.addEventListener("input", () => {
+  aporteUltimoCampo = "preco";
+  const q = Number(els.aporteAtivoQtd.value) || 0;
+  const p = Number(els.aporteAtivoPreco.value);
+  if (q > 0 && els.aporteAtivoPreco.value !== "" && Number.isFinite(p)) {
+    els.aporteAtivoTotal.value = (p * q).toFixed(2);
+  }
+  atualizarPreviewNovoPm();
+});
+
+els.aporteAtivoTotal.addEventListener("input", () => {
+  aporteUltimoCampo = "total";
+  const q = Number(els.aporteAtivoQtd.value) || 0;
+  const t = Number(els.aporteAtivoTotal.value);
+  if (q > 0 && els.aporteAtivoTotal.value !== "" && Number.isFinite(t)) {
+    els.aporteAtivoPreco.value = (t / q).toFixed(4);
+  }
+  atualizarPreviewNovoPm();
+});
+
+if (els.btnNovoLancamento) {
+  els.btnNovoLancamento.addEventListener("click", () => abrirModalAporteAtivo(null));
+}
 els.btnNovoAtivo.addEventListener("click", () => abrirModalAtivo());
 els.btnCarteiraCotacoes.addEventListener("click", () => {
   showToast("Atualizando cotações...", "info");
@@ -1000,6 +1606,13 @@ document.querySelectorAll(".cart-tab-btn").forEach((btn) => {
     renderCarteira();
   });
 });
+
+if (els.cartSort) {
+  els.cartSort.addEventListener("change", () => {
+    state.cartSort = els.cartSort.value;
+    renderCarteira();
+  });
+}
 
 els.formAtivo.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1030,23 +1643,137 @@ els.formAtivo.addEventListener("submit", async (e) => {
 
 els.formAporteAtivo.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const classe = els.aporteAtivoClasse ? els.aporteAtivoClasse.value : "";
   const id = els.aporteAtivoId.value;
-  const payload = {
-    quantidade: Number(els.aporteAtivoQtd.value),
-    precoCompra: Number(els.aporteAtivoPreco.value),
-  };
+  const isNovo = id === "__NOVO__";
+  const tipo = isNovo ? "COMPRA" : (els.aporteAtivoTipo.value || "COMPRA");
+  const isProvento = tipo === "DIVIDENDO";
+  const dataOperacao = els.aporteAtivoData && els.aporteAtivoData.value ? els.aporteAtivoData.value : null;
+  const { qNova, valorTotalBrl, precoUnitBrl } = calcularValoresAporteBrl();
+  const fatorMoeda = (els.aporteAtivoMoeda.value || "BRL") === "USD" ? obterDolarCarteira() : 1;
+  const valorProventoBrl = (Number(els.aporteAtivoTotal.value) || 0) * fatorMoeda;
+
+  if (!classe) {
+    showToast("Selecione a classe do ativo.", "error");
+    return;
+  }
+  if (!id) {
+    showToast("Selecione o ativo.", "error");
+    return;
+  }
+  if (isProvento) {
+    if (valorProventoBrl <= 0) {
+      showToast("Informe o valor recebido do provento.", "error");
+      return;
+    }
+  } else {
+    if (qNova <= 0) {
+      showToast("Informe uma quantidade válida.", "error");
+      return;
+    }
+    if (tipo !== "VENDA" && valorTotalBrl <= 0 && precoUnitBrl <= 0) {
+      showToast("Informe o preço unitário ou o valor total.", "error");
+      return;
+    }
+  }
+
   try {
-    await apiRequest(`${API_CARTEIRA}/${id}/aporte`, { method: "POST", body: JSON.stringify(payload) });
-    showToast("Aporte registrado e preço médio atualizado!", "success");
+    if (isNovo) {
+      const ticker = (els.aporteNovoTicker ? els.aporteNovoTicker.value : "").trim().toUpperCase();
+      if (!ticker) {
+        showToast("Informe o código do novo ativo.", "error");
+        return;
+      }
+      const pmInicial = Math.round((valorTotalBrl / qNova) * 100) / 100;
+      await apiRequest(API_CARTEIRA, {
+        method: "POST",
+        body: JSON.stringify({
+          categoria: classe,
+          ticker,
+          nome: ticker,
+          quantidade: qNova,
+          precoMedio: pmInicial,
+          acaoMeta: "VENDER",
+        }),
+      });
+      showToast(`${ticker} adicionado à carteira!`, "success");
+    } else {
+      const payload = {
+        tipo,
+        quantidade: isProvento ? 0 : qNova,
+        precoCompra: isProvento || tipo === "VENDA" ? 0 : precoUnitBrl,
+        valorTotal: isProvento ? valorProventoBrl : (tipo === "VENDA" ? valorTotalBrl : valorTotalBrl),
+        dataOperacao,
+      };
+      await apiRequest(`${API_CARTEIRA}/${id}/aporte`, { method: "POST", body: JSON.stringify(payload) });
+      showToast(
+        isProvento
+          ? "Provento registrado no extrato!"
+          : tipo === "VENDA"
+          ? "Venda registrada e posição atualizada!"
+          : "Lançamento registrado e preço médio recalculado!",
+        "success"
+      );
+    }
     fecharModais();
     await carregarCarteira(true);
   } catch (err) {
-    showToast(`Erro ao registrar aporte (${err.message})`, "error");
+    showToast(`Erro ao registrar lançamento (${err.message})`, "error");
   }
 });
 
+// ================= MODAL DE CONFIRMAÇÃO GLOBAL (DARK GRAPHITE) =================
+let _confirmResolver = null;
+function confirmarAcao({ titulo = "Confirmar exclusão", mensagem = "Esta ação não pode ser desfeita.", textoConfirmar = "Excluir" } = {}) {
+  const modal = document.getElementById("modal-confirmar");
+  const titleEl = document.getElementById("confirm-title");
+  const msgEl = document.getElementById("confirm-message");
+  const okBtn = document.getElementById("confirm-btn-ok");
+  const cancelBtn = document.getElementById("confirm-btn-cancel");
+  const closeBtn = document.getElementById("confirm-btn-close");
+  if (!modal || !okBtn) return Promise.resolve(window.confirm(mensagem));
+
+  titleEl.textContent = titulo;
+  msgEl.textContent = mensagem;
+  okBtn.textContent = textoConfirmar;
+  modal.classList.remove("hidden");
+  setTimeout(() => okBtn.focus(), 20);
+
+  return new Promise((resolve) => {
+    const finalizar = (resultado) => {
+      modal.classList.add("hidden");
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      closeBtn.removeEventListener("click", onCancel);
+      modal.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      _confirmResolver = null;
+      resolve(resultado);
+    };
+    const onOk = () => finalizar(true);
+    const onCancel = () => finalizar(false);
+    const onBackdrop = (e) => {
+      if (e.target === modal) finalizar(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") finalizar(false);
+    };
+    _confirmResolver = finalizar;
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    closeBtn.addEventListener("click", onCancel);
+    modal.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+  });
+}
+
 async function excluirAtivo(ativo) {
-  if (!confirm(`Remover "${ativo.ticker}" da carteira?`)) return;
+  const ok = await confirmarAcao({
+    titulo: `Remover ${ativo.ticker}?`,
+    mensagem: "O ativo será removido permanentemente da sua carteira.",
+    textoConfirmar: "Remover",
+  });
+  if (!ok) return;
   try {
     await apiRequest(`${API_CARTEIRA}/${ativo.id}`, { method: "DELETE" });
     showToast(`${ativo.ticker} removido.`, "info");
@@ -1255,7 +1982,12 @@ async function salvarFinanca(payload, id) {
 }
 
 async function excluirFinanca(item) {
-  if (!confirm(`Deseja excluir "${item.descricao}"?`)) return;
+  const ok = await confirmarAcao({
+    titulo: "Excluir lançamento?",
+    mensagem: `"${item.descricao}" será removido das suas finanças.`,
+    textoConfirmar: "Excluir",
+  });
+  if (!ok) return;
   try {
     await apiRequest(`${API_FINANCAS}/${item.id}`, { method: "DELETE" });
     showToast("Lançamento removido.", "info");
@@ -1306,9 +2038,64 @@ els.formFinanca.addEventListener("submit", async (e) => {
 });
 
 // ================= MERCADO & GRÁFICOS LIMPOS (TradingView) =================
+function hideBootSplash() {
+  const splash = document.getElementById("app-boot-splash");
+  if (!splash || splash.classList.contains("is-hidden")) return;
+  splash.classList.add("is-hidden");
+}
+
+function aguardarWidgetsCriticos(containers, maxWaitMs = 1700) {
+  const validos = (containers || []).filter(Boolean);
+  if (!validos.length) {
+    hideBootSplash();
+    return;
+  }
+  let concluidos = 0;
+  let finalizado = false;
+  const terminar = () => {
+    if (finalizado) return;
+    finalizado = true;
+    hideBootSplash();
+  };
+  const timer = setTimeout(terminar, maxWaitMs);
+  validos.forEach((c) => {
+    if (c.dataset.tvLoaded === "1") {
+      concluidos += 1;
+      if (concluidos >= validos.length) {
+        clearTimeout(timer);
+        terminar();
+      }
+      return;
+    }
+    c.addEventListener(
+      "tv:loaded",
+      () => {
+        concluidos += 1;
+        if (concluidos >= validos.length) {
+          clearTimeout(timer);
+          setTimeout(terminar, 120);
+        }
+      },
+      { once: true }
+    );
+  });
+}
+
 function mountTradingViewWidget(container, scriptUrl, config) {
   if (!container) return;
   container.innerHTML = "";
+  container.dataset.tvLoaded = "0";
+  container.classList.remove("tv-ready");
+  container.classList.add("tv-loading");
+
+  const marcarPronto = () => {
+    if (container.dataset.tvLoaded === "1") return;
+    container.dataset.tvLoaded = "1";
+    container.classList.remove("tv-loading");
+    container.classList.add("tv-ready");
+    container.dispatchEvent(new CustomEvent("tv:loaded"));
+  };
+
   const wrap = document.createElement("div");
   wrap.className = "tradingview-widget-container";
   wrap.style.width = "100%";
@@ -1318,6 +2105,19 @@ function mountTradingViewWidget(container, scriptUrl, config) {
   inner.className = "tradingview-widget-container__widget";
   inner.style.width = "100%";
   inner.style.height = "100%";
+
+  const observer = new MutationObserver(() => {
+    const iframe = wrap.querySelector("iframe");
+    if (iframe) {
+      observer.disconnect();
+      iframe.addEventListener("load", marcarPronto, { once: true });
+    }
+  });
+  observer.observe(wrap, { childList: true, subtree: true });
+  setTimeout(() => {
+    observer.disconnect();
+    marcarPronto();
+  }, 3200);
 
   const script = document.createElement("script");
   script.type = "text/javascript";
@@ -1349,6 +2149,7 @@ function mountCleanOverviewChart(container, symbol, label) {
       hideSymbolLogo: false,
       scalePosition: "right",
       scaleMode: "Normal",
+      headerFontSize: "small",
       fontFamily: "Inter, sans-serif",
       fontSize: "11",
       noTimeScale: false,
@@ -1364,10 +2165,54 @@ function mountCleanOverviewChart(container, symbol, label) {
       lineColor: "#9ca3af",
       topColor: "rgba(156, 163, 175, 0.22)",
       bottomColor: "rgba(156, 163, 175, 0.01)",
-      dateRanges: ["1d|15", "1m|60", "3m|1D", "12m|1D", "all|1W"],
+      dateRanges: ["1d|15", "1w|60", "1m|60", "12m|1D", "all|1W"],
     }
   );
 }
+
+function renderCardsNativosDashboard(mapa) {
+  const configs = [
+    { el: els.dashNativeDolar, sym: "FX_IDC:USDBRL", fmt: (v) => `R$ ${formatarNumeroBr(v, 4)}` },
+    { el: els.dashNativeIbov, sym: "BMFBOVESPA:IBOV", fmt: (v) => `${Math.round(v).toLocaleString("pt-BR")} pts` },
+    { el: els.dashNativeBtc, sym: "BINANCE:BTCUSDT", fmt: (v) => `US$ ${formatarNumeroBr(v, 2)}` },
+  ];
+  configs.forEach(({ el, sym, fmt }) => {
+    if (!el) return;
+    const q = mapa && mapa[sym];
+    if (!q || q.preco == null) return;
+    const priceEl = el.querySelector(".dash-native-price");
+    const chgEl = el.querySelector(".dash-native-change");
+    const pct = Number(q.variacaoPct) || 0;
+    const pos = pct >= 0;
+    const sinal = pos ? "+" : "";
+    if (priceEl) priceEl.textContent = fmt(Number(q.preco));
+    if (chgEl) {
+      chgEl.textContent = `${sinal}${pct.toFixed(2)}%`;
+      chgEl.className = `dash-native-change mono ${pos ? "positive" : "negative"}`;
+    }
+  });
+}
+
+async function carregarCardsNativosDashboard() {
+  const cached = lerCache("dash_native_quotes");
+  if (cached) renderCardsNativosDashboard(cached);
+  try {
+    const syms = "FX_IDC:USDBRL,BMFBOVESPA:IBOV,BINANCE:BTCUSDT";
+    const mapa = await apiRequest(`/api/mercado/cotacoes?symbols=${encodeURIComponent(syms)}`);
+    if (mapa && typeof mapa === "object") {
+      salvarCache("dash_native_quotes", mapa);
+      renderCardsNativosDashboard(mapa);
+    }
+  } catch {
+  }
+}
+
+[els.dashNativeDolar, els.dashNativeIbov, els.dashNativeBtc].forEach((btn) => {
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    if (btn.dataset.symbol) renderMainChart(btn.dataset.symbol);
+  });
+});
 
 function initMercadoWidgets() {
   if (state.mercadoInicializado) return;
@@ -1395,19 +2240,15 @@ function initMercadoWidgets() {
         ],
         showSymbolLogo: true,
         isTransparent: true,
-        displayMode: "adaptive",
+        displayMode: "regular",
         colorTheme: "dark",
         locale: "br",
       }
     );
   }
 
-  const miniScript = "https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js";
-  const baseMini = { width: "100%", height: "100%", locale: "br", dateRange: "1M", colorTheme: "dark", isTransparent: true, autosize: true, largeChartUrl: "" };
-
-  mountTradingViewWidget(els.tvMiniDolar, miniScript, { ...baseMini, symbol: "FX_IDC:USDBRL", trendLineColor: "rgba(52, 211, 153, 1)", underLineColor: "rgba(52, 211, 153, 0.14)" });
-  mountTradingViewWidget(els.tvMiniIbov, miniScript, { ...baseMini, symbol: "BMFBOVESPA:IBOV", trendLineColor: "rgba(156, 163, 175, 1)", underLineColor: "rgba(156, 163, 175, 0.14)" });
-  mountTradingViewWidget(els.tvMiniBtc, miniScript, { ...baseMini, symbol: "BINANCE:BTCUSDT", trendLineColor: "rgba(245, 185, 66, 1)", underLineColor: "rgba(245, 185, 66, 0.14)" });
+  // 3 Cards Nativos Bold (Dólar, Ibovespa, Bitcoin — sem iframes pesados)
+  carregarCardsNativosDashboard();
 
   renderMainChart(state.chartSymbol);
 
@@ -1462,31 +2303,6 @@ function initMercadoWidgets() {
             ],
           },
         ],
-      }
-    );
-  }
-
-  // Mapa de Calor do Mercado (S&P 500)
-  if (els.tvEconomicCalendar) {
-    mountTradingViewWidget(
-      els.tvEconomicCalendar,
-      "https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js",
-      {
-        exchanges: [],
-        dataSource: "SPX500",
-        grouping: "sector",
-        blockSize: "market_cap_basic",
-        blockColor: "change",
-        locale: "br",
-        symbolUrl: "",
-        colorTheme: "dark",
-        hasTopBar: false,
-        isDataSetEnabled: false,
-        isZoomEnabled: true,
-        hasSymbolTooltip: true,
-        isMonoSize: false,
-        width: "100%",
-        height: "100%",
       }
     );
   }
@@ -1618,7 +2434,7 @@ function adicionarAcao(stock) {
   if (!state.acaoAtivaSymbol) state.acaoAtivaSymbol = stock.symbol.toUpperCase();
   salvarAcoesStorage();
   showToast(`${stock.ticker.toUpperCase()} adicionada!`, "success");
-  if (state.activeNav === "acoes") renderAcoesView();
+  if (state.activeNav === "acoes" || state.acoesInicializado) renderAcoesView(true);
   renderStockPicker();
 }
 
@@ -1626,17 +2442,19 @@ function removerAcao(symbol) {
   state.acoes = state.acoes.filter((a) => a.symbol !== symbol);
   if (state.acaoAtivaSymbol === symbol) state.acaoAtivaSymbol = state.acoes.length > 0 ? state.acoes[0].symbol : null;
   salvarAcoesStorage();
-  if (state.activeNav === "acoes") renderAcoesView();
+  if (state.activeNav === "acoes" || state.acoesInicializado) renderAcoesView(true);
   renderStockPicker();
 }
 
-function renderAcoesView() {
+function renderAcoesView(force = false) {
+  if (state.acoesInicializado && !force) return;
   const tem = state.acoes.length > 0;
   els.acoesEmptyState.classList.toggle("hidden", tem);
   els.acoesMiniGrid.classList.toggle("hidden", !tem);
   els.acoesMainPanel.classList.toggle("hidden", !tem);
 
   if (!tem) {
+    state.acoesInicializado = false;
     els.acoesEmptySuggestions.innerHTML = "";
     CATALOGO_ACOES.slice(0, 6).forEach((s) => {
       const btn = document.createElement("button");
@@ -1648,26 +2466,107 @@ function renderAcoesView() {
     });
     return;
   }
+  state.acoesInicializado = true;
   if (!state.acaoAtivaSymbol) state.acaoAtivaSymbol = state.acoes[0].symbol;
   renderAcoesMiniGrid();
   renderAcoesTabs();
   renderAcoesMainChart(state.acaoAtivaSymbol);
 }
 
+const acoesCotacoesCache = {};
+
+function categoriaParaLogoAcao(acao) {
+  const sym = String(acao.symbol || "").toUpperCase();
+  if (sym.startsWith("BMFBOVESPA:") || acao.categoria === "B3" || acao.categoria === "ETF") return "ACOES_BR";
+  if (sym.startsWith("BINANCE:")) return "CRIPTO";
+  return "STOCKS_EUA";
+}
+
+function formatarNumeroBr(val, casas = 2) {
+  return Number(val || 0).toLocaleString("pt-BR", {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
+}
+
+function atualizarCardCotacaoNativo(card, q) {
+  if (!card || !q || q.preco == null) return;
+  const priceEl = card.querySelector(".acao-native-price");
+  const currEl = card.querySelector(".acao-native-curr");
+  const chgEl = card.querySelector(".acao-native-change");
+  const preco = Number(q.preco) || 0;
+  const variacao = Number(q.variacao) || 0;
+  const pct = Number(q.variacaoPct) || 0;
+  const pos = variacao >= 0;
+  const sinal = pos ? "+" : "";
+  if (priceEl) priceEl.textContent = formatarNumeroBr(preco, 2);
+  if (currEl) currEl.textContent = q.moeda || "BRL";
+  if (chgEl) {
+    chgEl.textContent = `${sinal}${formatarNumeroBr(variacao, 2)}  ${sinal}${pct.toFixed(2)}%`;
+    chgEl.className = `acao-native-change mono ${pos ? "positive" : "negative"}`;
+  }
+}
+
+async function carregarCotacoesAcoesNativas(lista) {
+  if (!lista || !lista.length) return;
+  const symbols = lista.map((a) => a.symbol).join(",");
+  try {
+    const mapa = await apiRequest(`/api/mercado/cotacoes?symbols=${encodeURIComponent(symbols)}`);
+    if (mapa && typeof mapa === "object") {
+      Object.entries(mapa).forEach(([sym, q]) => {
+        acoesCotacoesCache[sym] = q;
+      });
+      salvarCache("acoes_cotacoes_nativas", acoesCotacoesCache);
+      els.acoesMiniGrid.querySelectorAll(".acoes-quote-card").forEach((card) => {
+        const q = acoesCotacoesCache[card.dataset.symbol];
+        if (q) atualizarCardCotacaoNativo(card, q);
+      });
+    }
+  } catch {
+  }
+}
+
 function renderAcoesMiniGrid() {
+  const cachedMap = lerCache("acoes_cotacoes_nativas");
+  if (cachedMap && typeof cachedMap === "object") {
+    Object.assign(acoesCotacoesCache, cachedMap);
+  }
   const termo = state.activeNav === "acoes" ? state.busca.trim().toLowerCase() : "";
   const lista = state.acoes.filter((a) => !termo || a.ticker.toLowerCase().includes(termo) || a.nome.toLowerCase().includes(termo));
   els.acoesMiniGrid.innerHTML = "";
-  const singleQuoteScript = "https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js";
 
   lista.forEach((acao) => {
     const card = document.createElement("div");
-    card.className = `acoes-quote-card${acao.symbol === state.acaoAtivaSymbol ? " selected" : ""}`;
+    card.className = `acoes-quote-card acoes-native-card${acao.symbol === state.acaoAtivaSymbol ? " selected" : ""}`;
     card.dataset.symbol = acao.symbol;
+    const catLogo = categoriaParaLogoAcao(acao);
+    const logoUrl = resolverLogoTicker({ ticker: acao.ticker, categoria: catLogo });
+    const sigla = String(acao.ticker || "AC").slice(0, 4).toUpperCase();
+    const q = acoesCotacoesCache[acao.symbol];
+
     card.innerHTML = `
+      <div class="acao-native-left">
+        <div class="ativo-logo acao-native-logo">
+          <span>${escapeHtml(sigla)}</span>
+          ${logoUrl ? `<img src="${logoUrl}" alt="${escapeHtml(acao.ticker)}" loading="lazy" onerror="this.remove()" />` : ""}
+        </div>
+        <div class="acao-native-info">
+          <strong class="acao-native-ticker">${escapeHtml(acao.ticker)}</strong>
+          <span class="acao-native-name">${escapeHtml(acao.nome || acao.ticker)}</span>
+        </div>
+      </div>
+      <div class="acao-native-right">
+        <div class="acao-native-price-row">
+          <strong class="acao-native-price mono">${q ? formatarNumeroBr(q.preco, 2) : "—"}</strong>
+          <span class="acao-native-curr">${q ? escapeHtml(q.moeda || "BRL") : ""}</span>
+        </div>
+        <span class="acao-native-change mono">${q ? "" : "..."}</span>
+      </div>
       <button class="acoes-quote-remove" type="button" title="Remover ação">✕</button>
-      <div class="acoes-quote-slot"></div>
     `;
+
+    if (q) atualizarCardCotacaoNativo(card, q);
+
     card.addEventListener("click", (e) => {
       if (e.target.closest(".acoes-quote-remove")) return;
       renderAcoesMainChart(acao.symbol);
@@ -1677,15 +2576,9 @@ function renderAcoesMiniGrid() {
       removerAcao(acao.symbol);
     });
     els.acoesMiniGrid.appendChild(card);
-
-    mountTradingViewWidget(card.querySelector(".acoes-quote-slot"), singleQuoteScript, {
-      symbol: acao.symbol,
-      width: "100%",
-      isTransparent: true,
-      colorTheme: "dark",
-      locale: "br",
-    });
   });
+
+  carregarCotacoesAcoesNativas(lista);
 }
 
 function renderAcoesTabs() {
@@ -1781,8 +2674,8 @@ function renderChartComparacaoIbov(container, symbol) {
     "https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js",
     {
       symbols: [
-        [symbol.replace("BMFBOVESPA:", ""), `${symbol}|3M`],
-        ["Ibovespa", "BMFBOVESPA:IBOV|3M"],
+        [symbol.replace("BMFBOVESPA:", ""), `${symbol}|1M`],
+        ["Ibovespa", "BMFBOVESPA:IBOV|1M"],
       ],
       chartOnly: false,
       width: "100%",
@@ -1790,11 +2683,14 @@ function renderChartComparacaoIbov(container, symbol) {
       locale: "br",
       colorTheme: "dark",
       autosize: true,
+      headerFontSize: "small",
+      fontFamily: "Inter, sans-serif",
+      fontSize: "10",
       chartType: "line",
       lineWidth: 2,
       backgroundColor: "rgba(18, 19, 22, 1)",
       widgetFontColor: "rgba(228, 228, 231, 1)",
-      dateRanges: ["1m|60", "3m|1D", "12m|1D", "all|1W"],
+      dateRanges: ["1d|15", "1w|60", "1m|60", "12m|1D", "all|1W"],
     }
   );
 }
@@ -1933,7 +2829,12 @@ async function salvarRotina(payload, id) {
 }
 
 async function excluirRotina(r) {
-  if (!confirm(`Excluir a rotina "${r.titulo}"?`)) return;
+  const ok = await confirmarAcao({
+    titulo: `Excluir "${r.titulo}"?`,
+    mensagem: "Esta rotina deixará de aparecer no painel e nos disparos automáticos.",
+    textoConfirmar: "Excluir",
+  });
+  if (!ok) return;
   try {
     await apiRequest(`${API_ROTINAS}/${r.id}`, { method: "DELETE" });
     showToast("Rotina removida.", "info");
@@ -2231,7 +3132,12 @@ async function alterarStatusComparador(item, novoStatus) {
 }
 
 async function excluirComparador(item) {
-  if (!confirm(`Remover "${item.nome}"?`)) return;
+  const ok = await confirmarAcao({
+    titulo: "Remover item?",
+    mensagem: `"${item.nome}" será removido da sua lista de compras.`,
+    textoConfirmar: "Remover",
+  });
+  if (!ok) return;
   try {
     await apiRequest(`${API_COMPARADOR}/${item.id}`, { method: "DELETE" });
     await carregarComparador();
@@ -2443,7 +3349,12 @@ async function alternarStatus(item, novoStatus) {
 }
 
 async function excluirItem(item) {
-  if (!confirm(`Excluir "${item.nome}"?`)) return;
+  const ok = await confirmarAcao({
+    titulo: "Excluir item?",
+    mensagem: `"${item.nome}" será removido do Catálogo 2027.`,
+    textoConfirmar: "Excluir",
+  });
+  if (!ok) return;
   try {
     await apiRequest(`${API_URL}/${item.id}`, { method: "DELETE" });
     await carregarItens();
@@ -2453,7 +3364,12 @@ async function excluirItem(item) {
 }
 
 els.btnLimparCatalogo.addEventListener("click", async () => {
-  if (!confirm("Apagar TODOS os itens do catálogo para começar a planilha limpa de 2027?")) return;
+  const ok = await confirmarAcao({
+    titulo: "Limpar Catálogo 2027?",
+    mensagem: "Todos os itens cadastrados no catálogo serão apagados para começar a planilha limpa.",
+    textoConfirmar: "Limpar tudo",
+  });
+  if (!ok) return;
   try {
     await apiRequest(`${API_URL}/limpar`, { method: "DELETE" });
     showToast("Catálogo limpo! Pronto para 2027.", "success");
@@ -2649,6 +3565,7 @@ function atualizarPerfilUI(user) {
 
 function mostrarApp(user) {
   state.usuario = user;
+  state.acoesInicializado = false;
   atualizarPerfilUI(user);
   aplicarPermissoesUI(user);
   setStatus("Online", "ok");
@@ -2656,19 +3573,34 @@ function mostrarApp(user) {
   carregarAporteMensalSalvo();
   els.authScreen.classList.add("hidden");
   els.appLayout.classList.remove("hidden");
-  aplicarNavegacao(state.activeNav || "dashboard");
-  if (temPermissao("carteira")) carregarCarteira(true);
-  if (temPermissao("financas")) carregarFinancas();
-  if (temPermissao("rotinas")) carregarRotinas();
-  if (temPermissao("comparador")) carregarComparador();
-  if (temPermissao("catalogo")) carregarItens();
-  if (user && user.admin) carregarAdminUsuarios();
+
+  const destinoInicial = state.activeNav || "dashboard";
+  aplicarNavegacao(destinoInicial);
+
+  // Aguarda os gráficos principais do Dashboard pintarem antes de remover o splash
+  if (destinoInicial === "dashboard") {
+    aguardarWidgetsCriticos([els.tvTickerTape, els.tvMainChart], 1400);
+  } else {
+    hideBootSplash();
+  }
+
+  // Pré-carrega dados secundários e pré-aquece a aba Ações logo após o Dashboard priorizar rede
+  setTimeout(() => {
+    if (temPermissao("acoes") && !state.acoesInicializado) renderAcoesView(false);
+    if (temPermissao("carteira")) carregarCarteira(true);
+    if (temPermissao("financas")) carregarFinancas();
+    if (temPermissao("rotinas")) carregarRotinas();
+    if (temPermissao("comparador")) carregarComparador();
+    if (temPermissao("catalogo")) carregarItens();
+    if (user && user.admin) carregarAdminUsuarios();
+  }, 450);
 }
 
 function mostrarLogin() {
   state.usuario = null;
   els.appLayout.classList.add("hidden");
   els.authScreen.classList.remove("hidden");
+  hideBootSplash();
 }
 
 async function verificarSessao() {
@@ -2707,5 +3639,30 @@ els.formAuth.addEventListener("submit", async (e) => {
     mostrarErroAuth("Não foi possível conectar ao servidor.");
   }
 });
+
+// ================= MODO PRIVACIDADE + PWA =================
+function aplicarModoPrivacidade(ativo) {
+  document.body.classList.toggle("privacy-mode", Boolean(ativo));
+  if (els.btnPrivacyToggle) els.btnPrivacyToggle.classList.toggle("active", Boolean(ativo));
+  if (els.iconEyeOpen) els.iconEyeOpen.classList.toggle("hidden", Boolean(ativo));
+  if (els.iconEyeClosed) els.iconEyeClosed.classList.toggle("hidden", !ativo);
+}
+
+try {
+  aplicarModoPrivacidade(localStorage.getItem("nexus_k_privacy") === "1");
+} catch {}
+
+if (els.btnPrivacyToggle) {
+  els.btnPrivacyToggle.addEventListener("click", () => {
+    const novoEstado = !document.body.classList.contains("privacy-mode");
+    aplicarModoPrivacidade(novoEstado);
+    try { localStorage.setItem("nexus_k_privacy", novoEstado ? "1" : "0"); } catch {}
+    showToast(novoEstado ? "Modo privacidade ativado." : "Valores visíveis novamente.", "info");
+  });
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
 
 verificarSessao();

@@ -2574,7 +2574,7 @@ html, body {
 
 .home-rotina-chart {
   width: 100%;
-  height: 240px;
+  height: 325px;
   border-radius: 10px;
   overflow: hidden;
   background: rgba(15, 16, 19, 0.6);
@@ -3542,6 +3542,7 @@ html, body {
 }
 
 .ativo-logo {
+  position: relative;
   width: 40px;
   height: 40px;
   border-radius: 11px;
@@ -3552,15 +3553,19 @@ html, body {
   justify-content: center;
   overflow: hidden;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 11px;
   color: #fff;
   flex-shrink: 0;
 }
 
 .ativo-logo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  z-index: 2;
+  background: #14161a;
 }
 
 .ativo-meta-alert {
@@ -3891,23 +3896,23 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
-  height: 46px;
+  min-height: 46px;
 }
 
 .tv-ticker-slot {
   width: 100%;
-  height: 46px;
+  min-height: 46px;
 }
 
 .market-bottom-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 18px;
 }
 
 .tv-bottom-slot {
   width: 100%;
-  height: 360px;
+  height: 540px;
   border-radius: 10px;
   overflow: hidden;
   background: rgba(15, 16, 19, 0.5);
@@ -4024,7 +4029,7 @@ html, body, .main-scroll {
     height: 255px;
   }
   .tv-bottom-slot {
-    height: 295px;
+    height: 430px;
   }
   .news-list.news-list-compact {
     max-height: 280px;
@@ -4116,3 +4121,726 @@ html, body, .main-scroll {
     height: 66px;
   }
 }
+
+/* Modal Novo Lançamento — controles clean + dropdowns dark (SEM color-scheme no :root para não deixar iframes do TradingView brancos) */
+select {
+  color-scheme: dark;
+  background-color: #16181c;
+  color: #f4f5f7;
+}
+
+select option,
+select optgroup {
+  background-color: #16181c;
+  color: #f4f5f7;
+}
+
+select option:disabled {
+  color: #71717a;
+}
+
+.field-select-clean {
+  font-size: 13.5px;
+  font-weight: 500;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background-color: #16181c;
+  color: #f4f5f7;
+}
+
+.no-spin::-webkit-outer-spin-button,
+.no-spin::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spin {
+  -moz-appearance: textfield;
+}
+
+.seg-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 3px;
+  height: 40px;
+}
+
+.seg-btn {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.seg-btn:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.seg-btn.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.aporte-preview-pill {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  line-height: 1.45;
+}
+
+/* Modal de Confirmação Global — padrão grafite Nexus K */
+.modal-card.modal-confirm {
+  max-width: 400px;
+  padding: 20px 22px 18px;
+  background: #17191e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.confirm-header {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.confirm-head-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.confirm-icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e4e7ec;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.confirm-header h2 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f4f5f7;
+  margin: 0 0 4px;
+}
+
+.confirm-header .modal-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.confirm-actions {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn-modal-confirm-danger {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-modal-confirm-danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+/* Splash inicial discreto + skeleton suave nos gráficos TradingView */
+.app-boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #0d0f12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.app-boot-splash.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot-splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.boot-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  animation: bootPulse 1.6s ease-in-out infinite;
+}
+
+.boot-brand {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f4f5f7;
+}
+
+.boot-bar {
+  width: 120px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.boot-bar-fill {
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  animation: bootSlide 1.1s ease-in-out infinite;
+}
+
+@keyframes bootPulse {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+@keyframes bootSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+/* Skeleton suave para containers de widgets TradingView */
+.tv-loading {
+  position: relative;
+  overflow: hidden;
+}
+
+.tv-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.02) 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  background-size: 200% 100%;
+  animation: tvShimmer 1.4s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
+}
+
+.tv-loading iframe {
+  opacity: 0;
+}
+
+.tv-ready iframe {
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+@keyframes tvShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Cards nativos de cotações na aba Ações (tipografia Bold + ultra rápidos) */
+.acoes-quote-card.acoes-native-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: auto;
+  min-height: 76px;
+  padding: 12px 14px;
+  background: rgba(20, 22, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+.acoes-quote-card.acoes-native-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(26, 29, 35, 0.96);
+}
+
+.acoes-quote-card.acoes-native-card.selected {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(30, 33, 40, 0.98);
+}
+
+.acao-native-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.acao-native-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.acao-native-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.acao-native-ticker {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.acao-native-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.acao-native-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.acao-native-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.acao-native-price {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.acao-native-curr {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a1a1aa;
+}
+
+.acao-native-change {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #9ca3af;
+}
+
+.acao-native-change.positive {
+  color: #34d399;
+}
+
+.acao-native-change.negative {
+  color: #f87171;
+}
+
+.acoes-native-card .acoes-quote-remove {
+  position: static;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+
+/* ================= MODO PRIVACIDADE (OCULTA VALORES EM R$) ================= */
+#btn-privacy-toggle.active {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+body.privacy-mode .kpi-value,
+body.privacy-mode .ativo-total-val,
+body.privacy-mode .ativo-metric-val,
+body.privacy-mode .ativo-lucro-val,
+body.privacy-mode .norte-aporte-valor,
+body.privacy-mode .fin-item-valor,
+body.privacy-mode .donut-center-value,
+body.privacy-mode .mov-kpi strong,
+body.privacy-mode .mov-row-val,
+body.privacy-mode .mov-row-lucro,
+body.privacy-mode .comp-price-val,
+body.privacy-mode .game-card-price,
+body.privacy-mode #cart-meta-sub {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 0.2s ease;
+}
+
+/* ================= CARDS NATIVOS BOLD NO TOPO DO DASHBOARD ================= */
+.dash-native-card {
+  width: 100%;
+  text-align: left;
+  background: rgba(18, 20, 24, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 15px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+.dash-native-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(24, 27, 33, 0.98);
+  transform: translateY(-1px);
+}
+
+.dash-native-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dash-native-badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #e4e7ec;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.dash-native-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.dash-native-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dash-native-price {
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.dash-native-change {
+  font-size: 13px;
+  font-weight: 700;
+  color: #9ca3af;
+}
+
+.dash-native-change.positive {
+  color: #34d399;
+}
+
+.dash-native-change.negative {
+  color: #f87171;
+}
+
+/* ================= EVOLUÇÃO PATRIMONIAL + EXTRATO & PROVENTOS ================= */
+.seg-toggle.seg-toggle-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.carteira-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.evolucao-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.evo-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.evo-leg-item i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cart-evolucao-chart {
+  width: 100%;
+  min-height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-evolucao-chart svg {
+  width: 100%;
+  height: 230px;
+  display: block;
+}
+
+.mov-filter-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mov-tab-btn {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mov-tab-btn.active {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.mov-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mov-kpi {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mov-kpi span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mov-kpi strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #f4f5f7;
+}
+
+.mov-kpi strong.positive {
+  color: #34d399;
+}
+
+.mov-kpi strong.negative {
+  color: #f87171;
+}
+
+.cart-mov-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.mov-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mov-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mov-type-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.mov-type-badge.compra {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+
+.mov-type-badge.venda {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
+.mov-type-badge.provento {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+}
+
+.mov-row-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mov-row-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f4f5f7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mov-row-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.mov-row-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.mov-row-vals {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.mov-row-val {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.mov-row-lucro {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mov-row-lucro.positive { color: #34d399; }
+.mov-row-lucro.negative { color: #f87171; }
+
+.mov-del-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.mov-del-btn:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+@media (max-width: 1020px) {
+  .carteira-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .dash-native-card {
+    padding: 12px 14px;
+  }
+  .dash-native-price {
+    font-size: 19px;
+  }
+  .mov-summary-strip {
+    grid-template-columns: 1fr;
+  }
+  .mov-row {
+    padding: 9px 10px;
+  }
+}
+
+
+
+
+

@@ -3,17 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d0f12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NEXUS K" />
   <title>NEXUS K — Central Inteligente</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon-nexus.svg" />
+  <link rel="apple-touch-icon" href="/icon-nexus.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://s3.tradingview.com" crossorigin />
+  <link rel="preconnect" href="https://www.tradingview-widget.com" crossorigin />
+  <link rel="dns-prefetch" href="https://s3.tradingview.com" />
+  <link rel="dns-prefetch" href="https://www.tradingview-widget.com" />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=19" />
+  <link rel="stylesheet" href="/styles.css?v=30" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- Splash inicial discreto enquanto gráficos principais carregam -->
+  <div id="app-boot-splash" class="app-boot-splash" aria-hidden="true">
+    <div class="boot-splash-inner">
+      <div class="brand-logo boot-logo">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L3 7v10l9 5 9-5V7l-9-5zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3zM5 9.8l6 3.4v6.5l-6-3.3V9.8zm14 6.6l-6 3.3v-6.5l6-3.4v6.6z" />
+        </svg>
+      </div>
+      <span class="boot-brand">NEXUS K</span>
+      <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+    </div>
+  </div>
 
   <!-- ================= TELA DE LOGIN / CADASTRO ================= -->
   <div id="auth-screen" class="auth-screen hidden">
@@ -87,6 +111,18 @@
             </svg>
           </button>
 
+          <button id="btn-privacy-toggle" class="icon-circle-btn" type="button" title="Modo privacidade (ocultar valores)">
+            <svg id="icon-eye-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg id="icon-eye-closed" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          </button>
+
           <button id="btn-recarregar" class="icon-circle-btn" type="button" title="Atualizar dados">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -134,17 +170,38 @@
             <div id="tv-ticker-tape" class="tv-ticker-slot"></div>
           </div>
 
-          <!-- 3 Mini-gráficos compactos -->
+          <!-- 3 Cards Nativos Bold (ultra rápidos, sem iframes pesados) -->
           <div class="mini-charts-grid">
-            <div class="tv-mini-card compact-mini">
-              <div id="tv-mini-dolar" class="tv-mini-slot"></div>
-            </div>
-            <div class="tv-mini-card compact-mini">
-              <div id="tv-mini-ibov" class="tv-mini-slot"></div>
-            </div>
-            <div class="tv-mini-card compact-mini">
-              <div id="tv-mini-btc" class="tv-mini-slot"></div>
-            </div>
+            <button id="dash-native-dolar" class="dash-native-card" data-symbol="FX_IDC:USDBRL" type="button">
+              <div class="dash-native-top">
+                <span class="dash-native-badge">USD / BRL</span>
+                <span class="dash-native-name">Dólar Comercial</span>
+              </div>
+              <div class="dash-native-bottom">
+                <strong class="dash-native-price mono">—</strong>
+                <span class="dash-native-change mono">...</span>
+              </div>
+            </button>
+            <button id="dash-native-ibov" class="dash-native-card" data-symbol="BMFBOVESPA:IBOV" type="button">
+              <div class="dash-native-top">
+                <span class="dash-native-badge">B3 • IBOV</span>
+                <span class="dash-native-name">Ibovespa</span>
+              </div>
+              <div class="dash-native-bottom">
+                <strong class="dash-native-price mono">—</strong>
+                <span class="dash-native-change mono">...</span>
+              </div>
+            </button>
+            <button id="dash-native-btc" class="dash-native-card" data-symbol="BINANCE:BTCUSDT" type="button">
+              <div class="dash-native-top">
+                <span class="dash-native-badge">BTC / USD</span>
+                <span class="dash-native-name">Bitcoin</span>
+              </div>
+              <div class="dash-native-bottom">
+                <strong class="dash-native-price mono">—</strong>
+                <span class="dash-native-change mono">...</span>
+              </div>
+            </button>
           </div>
 
           <!-- Visão Limpa de Ativo + Notícias das Últimas 24h (máx. 6) -->
@@ -184,14 +241,6 @@
                 <span class="rotina-template-badge">Bolsas • Moedas • Cripto</span>
               </div>
               <div id="tv-market-overview" class="tv-bottom-slot"></div>
-            </div>
-
-            <div class="market-chart-panel">
-              <div class="market-panel-head">
-                <h3 class="panel-subtitle">Mapa de Calor do Mercado</h3>
-                <span class="rotina-template-badge">S&amp;P 500 • Ao vivo</span>
-              </div>
-              <div id="tv-economic-calendar" class="tv-bottom-slot"></div>
             </div>
           </div>
 
@@ -246,7 +295,11 @@
               <p class="financas-subtitle">Ações BR, Stocks EUA, Cripto e Tesouro/CDI com preço médio, cotação atual e preço teto</p>
             </div>
             <div class="financas-actions">
-              <button id="btn-carteira-cotacoes" class="btn-mini" type="button">↻ Atualizar Cotações</button>
+              <button id="btn-carteira-cotacoes" class="btn-mini" type="button">↻ Atualizar</button>
+              <button id="btn-carteira-exportar" class="btn-mini" type="button" title="Exportar backup JSON">↓ Backup</button>
+              <button id="btn-carteira-importar" class="btn-mini" type="button" title="Importar backup JSON">↑ Importar</button>
+              <input id="cart-import-file" type="file" accept="application/json" class="hidden" />
+              <button id="btn-novo-lancamento" class="btn-mini" type="button">+ Novo Lançamento</button>
               <button id="btn-novo-ativo" class="btn-cta-white" type="button">+ Novo Ativo</button>
             </div>
           </div>
@@ -322,16 +375,26 @@
             </div>
           </div>
 
-          <!-- Filtros de classe (sem Meta Atingida) -->
+          <!-- Filtros de classe e ordenação -->
           <div class="catalog-header">
             <div class="catalog-left">
               <div class="filter-tabs" role="tablist">
                 <button class="cart-tab-btn active" data-cart-filter="todos" type="button">Todos</button>
                 <button class="cart-tab-btn" data-cart-filter="ACOES_BR" type="button">Ações BR</button>
+                <button class="cart-tab-btn" data-cart-filter="FIIS" type="button">FIIs</button>
                 <button class="cart-tab-btn" data-cart-filter="TESOURO_CDI" type="button">Tesouro / CDI</button>
                 <button class="cart-tab-btn" data-cart-filter="STOCKS_EUA" type="button">Stocks EUA</button>
                 <button class="cart-tab-btn" data-cart-filter="CRIPTO" type="button">Cripto</button>
               </div>
+            </div>
+            <div class="catalog-right">
+              <select id="cart-sort" class="fin-select" aria-label="Ordenar ativos da carteira">
+                <option value="maior-total">Maior valor total</option>
+                <option value="menor-total">Menor valor total</option>
+                <option value="alfabetica">Ordem alfabética (A–Z)</option>
+                <option value="maiores-altas">Maiores altas (%)</option>
+                <option value="maiores-baixas">Maiores baixas (%)</option>
+              </select>
             </div>
           </div>
 
@@ -341,6 +404,56 @@
           </div>
 
           <div id="cart-ativos-grid" class="cart-ativos-grid"></div>
+
+          <!-- Evolução Patrimonial + Extrato & Proventos -->
+          <div class="carteira-bottom-grid">
+            <div class="financas-panel">
+              <div class="financas-panel-head">
+                <div>
+                  <h3 class="panel-subtitle">Evolução Patrimonial</h3>
+                  <p id="cart-evolucao-sub" class="market-subtitle">Investido vs. Patrimônio Atual rumo à Meta</p>
+                </div>
+                <div class="evolucao-legend">
+                  <span class="evo-leg-item"><i style="background:#34d399"></i>Patrimônio</span>
+                  <span class="evo-leg-item"><i style="background:#9ca3af"></i>Investido</span>
+                  <span class="evo-leg-item"><i style="background:#f5b942"></i>Meta</span>
+                </div>
+              </div>
+              <div id="cart-evolucao-chart" class="cart-evolucao-chart"></div>
+            </div>
+
+            <div class="financas-panel">
+              <div class="financas-panel-head">
+                <div>
+                  <h3 class="panel-subtitle">Extrato &amp; Proventos</h3>
+                  <p class="market-subtitle">Compras, vendas, dividendos e JCP registrados</p>
+                </div>
+                <div class="mov-filter-tabs">
+                  <button class="mov-tab-btn active" data-mov-filter="todos" type="button">Todos</button>
+                  <button class="mov-tab-btn" data-mov-filter="COMPRA" type="button">Compras</button>
+                  <button class="mov-tab-btn" data-mov-filter="VENDA" type="button">Vendas</button>
+                  <button class="mov-tab-btn" data-mov-filter="PROVENTO" type="button">Proventos</button>
+                </div>
+              </div>
+
+              <div class="mov-summary-strip">
+                <div class="mov-kpi">
+                  <span>Proventos no mês</span>
+                  <strong id="mov-proventos-mes" class="mono positive">R$ 0,00</strong>
+                </div>
+                <div class="mov-kpi">
+                  <span>Total em proventos</span>
+                  <strong id="mov-proventos-total" class="mono">R$ 0,00</strong>
+                </div>
+                <div class="mov-kpi">
+                  <span>Lucro realizado</span>
+                  <strong id="mov-lucro-realizado" class="mono">R$ 0,00</strong>
+                </div>
+              </div>
+
+              <div id="cart-mov-lista" class="cart-mov-lista"></div>
+            </div>
+          </div>
         </section>
 
         <!-- ================= VISÃO FINANÇAS (Parcelamentos + Gráfico + Aporte) ================= -->
@@ -890,6 +1003,7 @@
             <label class="field-label" for="ativo-input-categoria">Categoria</label>
             <select id="ativo-input-categoria" class="field-input fin-modal-select" required>
               <option value="ACOES_BR">Ações BR</option>
+              <option value="FIIS">FIIs</option>
               <option value="TESOURO_CDI">Tesouro / CDI</option>
               <option value="STOCKS_EUA">Stocks EUA</option>
               <option value="CRIPTO">Cripto</option>
@@ -922,32 +1036,79 @@
     </div>
   </div>
 
-  <!-- Modal: Registrar Compra / Aporte (Recalcula Preço Médio) -->
+  <!-- Modal: Registrar Compra / Venda (Recalcula Preço Médio) -->
   <div id="modal-aporte-ativo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-aporte-title">
-    <div class="modal-card">
+    <div class="modal-card modal-minimal">
       <div class="modal-header">
         <div>
-          <h2 id="modal-aporte-title">Registrar Aporte</h2>
-          <p id="modal-aporte-sub" class="modal-subtitle">Recalcula automaticamente o seu preço médio</p>
+          <h2 id="modal-aporte-title">Novo Lançamento</h2>
+          <p id="modal-aporte-sub" class="modal-subtitle">Compra ou venda com cálculo automático de PM</p>
         </div>
         <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
       <form id="form-aporte-ativo">
-        <input type="hidden" id="aporte-ativo-id" />
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="aporte-ativo-qtd">Quantidade comprada</label>
-            <input id="aporte-ativo-qtd" class="field-input mono" type="number" step="any" min="0.000001" required />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="aporte-ativo-preco">Preço pago unitário (R$)</label>
-            <input id="aporte-ativo-preco" class="field-input mono" type="number" step="0.01" min="0" required />
+        <div class="field-group">
+          <label class="field-label" for="aporte-ativo-classe">Classe</label>
+          <select id="aporte-ativo-classe" class="field-input field-select-clean" required>
+            <option value="" disabled selected>Selecione a classe...</option>
+            <option value="ACOES_BR">Ações BR</option>
+            <option value="FIIS">FIIs</option>
+            <option value="TESOURO_CDI">Tesouro / CDI</option>
+            <option value="STOCKS_EUA">Stocks EUA</option>
+            <option value="CRIPTO">Cripto</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="aporte-ativo-id">Ativo</label>
+          <select id="aporte-ativo-id" class="field-input field-select-clean" required disabled>
+            <option value="" disabled selected>Selecione a classe primeiro...</option>
+          </select>
+        </div>
+        <div id="aporte-novo-ticker-group" class="field-group hidden">
+          <label class="field-label" for="aporte-novo-ticker">Código do novo ativo</label>
+          <input id="aporte-novo-ticker" class="field-input" type="text" placeholder="Ex: PETR4, HGLG11, ETH, AAPL" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Operação</label>
+          <input type="hidden" id="aporte-ativo-tipo" value="COMPRA" />
+          <div class="seg-toggle seg-toggle-3" data-seg-target="aporte-ativo-tipo">
+            <button type="button" class="seg-btn active" data-seg-val="COMPRA">Compra</button>
+            <button type="button" class="seg-btn" data-seg-val="VENDA">Venda</button>
+            <button type="button" class="seg-btn" data-seg-val="DIVIDENDO">Provento</button>
           </div>
         </div>
-        <div id="aporte-pm-preview" class="rotina-email-banner" style="margin-bottom: 12px;"></div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label">Moeda</label>
+            <input type="hidden" id="aporte-ativo-moeda" value="BRL" />
+            <div class="seg-toggle" data-seg-target="aporte-ativo-moeda">
+              <button type="button" class="seg-btn active" data-seg-val="BRL">R$</button>
+              <button type="button" class="seg-btn" data-seg-val="USD">US$</button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="aporte-ativo-data">Data</label>
+            <input id="aporte-ativo-data" class="field-input mono" type="date" />
+          </div>
+        </div>
+        <div id="aporte-qtd-group" class="field-group">
+          <label class="field-label" for="aporte-ativo-qtd">Quantidade</label>
+          <input id="aporte-ativo-qtd" class="field-input mono no-spin" type="number" step="any" min="0.00000001" placeholder="0" required />
+        </div>
+        <div class="field-row" id="aporte-valores-row">
+          <div id="aporte-preco-group" class="field-group">
+            <label class="field-label" for="aporte-ativo-preco">Preço unitário</label>
+            <input id="aporte-ativo-preco" class="field-input mono no-spin" type="number" step="any" min="0" placeholder="0,00" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="aporte-ativo-total">Valor total</label>
+            <input id="aporte-ativo-total" class="field-input mono no-spin" type="number" step="any" min="0" placeholder="0,00" />
+          </div>
+        </div>
+        <div id="aporte-pm-preview" class="aporte-preview-pill hidden"></div>
         <div class="modal-actions">
           <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
-          <button class="btn-modal-primary" type="submit">Confirmar Aporte</button>
+          <button class="btn-modal-primary" type="submit">Confirmar</button>
         </div>
       </form>
     </div>
@@ -1254,8 +1415,36 @@
     </div>
   </div>
 
+  <!-- Modal: Confirmação Global (substitui confirm() nativo) -->
+  <div id="modal-confirmar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card modal-confirm">
+      <div class="modal-header confirm-header">
+        <div class="confirm-head-row">
+          <div class="confirm-icon-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 id="confirm-title">Confirmar exclusão</h2>
+            <p id="confirm-message" class="modal-subtitle">Esta ação não pode ser desfeita.</p>
+          </div>
+        </div>
+        <button id="confirm-btn-close" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-actions confirm-actions">
+        <button id="confirm-btn-cancel" class="btn-modal-ghost" type="button">Cancelar</button>
+        <button id="confirm-btn-ok" class="btn-modal-confirm-danger" type="button">Excluir</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=18"></script>
+  <script src="/app.js?v=30"></script>
 </body>
 </html>

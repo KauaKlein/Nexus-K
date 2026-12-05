@@ -1,0 +1,18 @@
+{
+  "name": "NEXUS K — Central Inteligente",
+  "short_name": "NEXUS K",
+  "description": "Painel pessoal de investimentos, finanças e mercado em tempo real",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d0f12",
+  "theme_color": "#0d0f12",
+  "icons": [
+    {
+      "src": "/icon-nexus.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
