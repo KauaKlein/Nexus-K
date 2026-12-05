@@ -115,7 +115,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/", "/index.html", "/styles.css", "/app.js", "/favicon.ico",
-                    "/manifest.json", "/sw.js", "/icon-nexus.svg",
+                    "/manifest.json", "/sw.js", "/icon-nexus.svg", "/icon-192.png", "/icon-512.png",
                     "/api/health", "/api/auth/**", "/oauth2/**", "/login/**", "/error"
                 ).permitAll()
                 .requestMatchers("/api/**").authenticated()
