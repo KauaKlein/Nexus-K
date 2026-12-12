@@ -180,7 +180,7 @@
             </button>
             <button class="kpi-card home-kpi-btn" data-go-nav="carteira" type="button">
               <div class="kpi-head"><span class="kpi-label">Aporte Mensal</span></div>
-              <strong id="dash-aporte-meta" class="kpi-value mono">R$ 1.750,00</strong>
+              <strong id="dash-aporte-meta" class="kpi-value mono">R$ 0,00</strong>
               <span id="dash-aporte-sub" class="kpi-sub">Meta mensal de investimento</span>
             </button>
             <button class="kpi-card home-kpi-btn" data-go-nav="carteira" type="button">
@@ -398,7 +398,7 @@
                 </div>
                 <div class="aporte-inline-input">
                   <span class="mono">R$</span>
-                  <input id="cart-aporte-input" class="field-input mono" type="number" step="50" min="0" value="1750" />
+                  <input id="cart-aporte-input" class="field-input mono no-spin" type="number" step="any" min="0" value="" placeholder="0,00" />
                 </div>
               </div>
               <div id="cart-norte-aporte" class="norte-aporte-list"></div>
@@ -522,7 +522,7 @@
               <div class="acoes-actions">
                 <div class="aporte-inline-input">
                   <span class="mono">R$</span>
-                  <input id="fin-aporte-mensal" class="field-input mono" type="number" step="50" min="0" value="1750" />
+                  <input id="fin-aporte-mensal" class="field-input mono no-spin" type="number" step="any" min="0" value="" placeholder="0,00" />
                 </div>
                 <button id="btn-fin-ir-carteira" class="btn-mini" type="button">Abrir Carteira →</button>
               </div>
@@ -1466,6 +1466,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=31"></script>
+  <script src="/app.js?v=32"></script>
 </body>
 </html>

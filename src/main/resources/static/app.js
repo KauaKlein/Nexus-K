@@ -47,7 +47,7 @@ const state = {
   cartFiltro: "todos",
   cartSort: "maior-total",
   cartClassesAbertas: new Set(),
-  aporteMensal: 1750,
+  aporteMensal: 0,
   metaPatrimonio: 100000,
   rotinas: [],
   comparador: [],
@@ -536,21 +536,24 @@ document.querySelectorAll("[data-jump-nav]").forEach((btn) => {
 
 // ================= APORTE MENSAL & META PATRIMONIAL =================
 function carregarAporteMensalSalvo() {
-  const saved = lerCache("aporte_mensal");
-  state.aporteMensal = saved != null && Number(saved) >= 0 ? Number(saved) : 1750;
+  state.aporteMensal = 0;
   const savedMeta = lerCache("meta_patrimonio");
   state.metaPatrimonio = savedMeta != null && Number(savedMeta) > 0 ? Number(savedMeta) : 100000;
-  if (els.finAporteMensal) els.finAporteMensal.value = state.aporteMensal;
-  if (els.cartAporteInput) els.cartAporteInput.value = state.aporteMensal;
+  if (els.finAporteMensal) els.finAporteMensal.value = "";
+  if (els.cartAporteInput) els.cartAporteInput.value = "";
   renderAportePreviews();
 }
 
 function atualizarAporteMensal(valor) {
-  const num = Math.max(0, Number(valor) || 0);
+  const vazio = valor === "" || valor == null;
+  const num = vazio ? 0 : Math.max(0, Number(valor) || 0);
   state.aporteMensal = num;
-  salvarCache("aporte_mensal", num);
-  if (els.finAporteMensal && Number(els.finAporteMensal.value) !== num) els.finAporteMensal.value = num;
-  if (els.cartAporteInput && Number(els.cartAporteInput.value) !== num) els.cartAporteInput.value = num;
+  if (els.finAporteMensal && els.finAporteMensal.value !== (vazio ? "" : String(num))) {
+    els.finAporteMensal.value = vazio ? "" : String(num);
+  }
+  if (els.cartAporteInput && els.cartAporteInput.value !== (vazio ? "" : String(num))) {
+    els.cartAporteInput.value = vazio ? "" : String(num);
+  }
   renderAportePreviews();
   renderMetaPatrimonial(calcularTotaisPorCategoria().total);
   atualizarResumoDashboard();
@@ -654,32 +657,49 @@ function renderAportePreviews() {
     }
   }
 
-  // Preview em Finanças (já respeitando o rebalanceamento!)
+  // Preview em Finanças
   if (els.finAportePreview) {
-    els.finAportePreview.innerHTML = itens
-      .map((m) => `
-        <div class="aporte-preview-pill${m.status === "ACIMA" ? " pausado" : ""}">
-          <span><strong style="color:${m.cor}">●</strong> ${m.label}</span>
-          <strong class="mono">${m.status === "ACIMA" ? "R$ 0,00 (acima)" : formatarMoeda(m.aporteRecomendado)}</strong>
-        </div>
-      `)
-      .join("");
+    if (valor <= 0) {
+      els.finAportePreview.innerHTML = `<div class="cat-empty" style="grid-column:1/-1;padding:10px 0;">Informe um valor de aporte para simular a divisão.</div>`;
+    } else {
+      const ativosAporte = itens.filter((m) => m.aporteRecomendado > 0);
+      els.finAportePreview.innerHTML = ativosAporte
+        .map((m) => `
+          <div class="aporte-preview-pill">
+            <span><strong style="color:${m.cor}">●</strong> ${m.label}</span>
+            <strong class="mono">${formatarMoeda(m.aporteRecomendado)}</strong>
+          </div>
+        `)
+        .join("");
+    }
   }
 
-  // Norte inteligente na Carteira
+  // Norte inteligente na Carteira (clean — vem zerado e mostra só o que precisa aportar)
   if (els.cartNorteAporte) {
-    els.cartNorteAporte.innerHTML = itens
-      .map((m) => {
-        const isAcima = m.status === "ACIMA";
-        const isRebal = m.status === "REBALANCEAR";
-        const sub = isAcima
-          ? `Já está em ${m.pctAtual.toFixed(0)}% (meta ${m.metaPct}%) — não aportar este mês`
-          : isRebal
-            ? `Está em ${m.pctAtual.toFixed(0)}% → aportar para chegar em ${m.metaPct}%`
-            : `Seguir proporção (${m.metaPct}%)`;
+    const prioridades = itens.filter((m) => m.status === "REBALANCEAR");
+    const acimaLista = itens.filter((m) => m.status === "ACIMA");
 
+    if (valor <= 0) {
+      const prioTxt = prioridades.length
+        ? `Prioridade atual: ${prioridades.map((m) => `<strong>${m.label}</strong> (${m.pctAtual.toFixed(0)}% / ${m.metaPct}%)`).join(" • ")}`
+        : "Sua carteira está alinhada com as metas.";
+      els.cartNorteAporte.innerHTML = `
+        <div class="cat-empty" style="padding:18px 8px;text-align:center;">
+          <div style="margin-bottom:6px;">Digite o valor que pretende aportar este mês no campo acima.</div>
+          <div style="font-size:12px;color:var(--text-muted);">${prioTxt}</div>
+        </div>
+      `;
+      return;
+    }
+
+    const paraAportar = itens.filter((m) => m.aporteRecomendado > 0.005);
+    const linhasHtml = paraAportar
+      .map((m) => {
+        const sub = m.status === "REBALANCEAR"
+          ? `Está em ${m.pctAtual.toFixed(0)}% → meta ${m.metaPct}%`
+          : `Proporção da meta (${m.metaPct}%)`;
         return `
-          <div class="norte-row${isRebal ? " prioridade" : ""}${isAcima ? " pausado" : ""}">
+          <div class="norte-row prioridade">
             <div>
               <div class="alocacao-dot-name">
                 <span class="alocacao-dot" style="background:${m.cor}"></span>
@@ -687,11 +707,17 @@ function renderAportePreviews() {
               </div>
               <span class="rotina-card-sub">${sub}</span>
             </div>
-            <strong class="mono">${isAcima ? "R$ 0,00" : formatarMoeda(m.aporteRecomendado)}</strong>
+            <strong class="mono norte-aporte-valor">${formatarMoeda(m.aporteRecomendado)}</strong>
           </div>
         `;
       })
       .join("");
+
+    const rodapeAcima = acimaLista.length
+      ? `<div style="font-size:11.5px;color:var(--text-muted);padding:4px 2px 0;">Acima da meta (não aportar): ${acimaLista.map((m) => `${m.label} (${m.pctAtual.toFixed(0)}%)`).join(" • ")}</div>`
+      : "";
+
+    els.cartNorteAporte.innerHTML = linhasHtml + rodapeAcima;
   }
 }
 
