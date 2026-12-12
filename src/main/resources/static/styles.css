@@ -4848,6 +4848,10 @@ body.privacy-mode #cart-meta-sub {
   margin-bottom: 20px;
 }
 
+.home-summary-grid.home-summary-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .home-kpi-btn {
   text-align: left;
   cursor: pointer;

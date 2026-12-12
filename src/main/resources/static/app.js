@@ -15,8 +15,6 @@ const MODULOS_SISTEMA = [
   { key: "dashboard", label: "Home" },
   { key: "acoes", label: "Mercado Financeiro" },
   { key: "carteira", label: "Carteira" },
-  { key: "financas", label: "Finanças" },
-  { key: "rotinas", label: "Rotinas" },
   { key: "comparador", label: "Compras" },
   { key: "catalogo", label: "Catálogo" },
 ];
@@ -108,6 +106,8 @@ const els = {
   dashAporteSub: document.getElementById("dash-aporte-sub"),
   dashAlertasCount: document.getElementById("dash-alertas-count"),
   dashAlertasSub: document.getElementById("dash-alertas-sub"),
+  dashCatalogoTotal: document.getElementById("dash-catalogo-total"),
+  dashCatalogoSub: document.getElementById("dash-catalogo-sub"),
   // Ações
   acoesView: document.getElementById("acoes-view"),
   btnAdicionarAcao: document.getElementById("btn-adicionar-acao"),
@@ -479,8 +479,8 @@ function aplicarNavegacao(nav) {
   els.marketView.classList.toggle("hidden", destino !== "dashboard");
   els.acoesView.classList.toggle("hidden", destino !== "acoes");
   els.carteiraView.classList.toggle("hidden", destino !== "carteira");
-  els.financasView.classList.toggle("hidden", destino !== "financas");
-  els.rotinasView.classList.toggle("hidden", destino !== "rotinas");
+  if (els.financasView) els.financasView.classList.toggle("hidden", true);
+  if (els.rotinasView) els.rotinasView.classList.toggle("hidden", true);
   els.comparadorView.classList.toggle("hidden", destino !== "comparador");
   els.heroSection.classList.toggle("hidden", destino !== "catalogo");
   els.catalogSection.classList.toggle("hidden", destino !== "catalogo");
@@ -489,10 +489,8 @@ function aplicarNavegacao(nav) {
 
   const placeholders = {
     dashboard: "Buscar no painel...",
-    acoes: "Filtrar suas ações...",
+    acoes: "Filtrar ações acompanhadas...",
     carteira: "Buscar ativos por ticker ou nome...",
-    financas: "Buscar lançamentos ou categorias...",
-    rotinas: "Buscar rotinas...",
     comparador: "Buscar ideias de compra ou venda...",
     catalogo: "Buscar itens ou lote...",
     admin: "Buscar usuários...",
@@ -502,19 +500,12 @@ function aplicarNavegacao(nav) {
   if (destino === "dashboard") {
     carregarNoticiasMercado();
     atualizarResumoDashboard();
-    if (temPermissao("rotinas")) carregarBriefingsHome();
   } else if (destino === "acoes") {
     initMercadoWidgets();
     renderAcoesView(false);
   } else if (destino === "carteira") {
     renderCarteira();
     carregarCarteira(true);
-  } else if (destino === "financas") {
-    renderFinancas();
-    carregarFinancas();
-  } else if (destino === "rotinas") {
-    renderRotinas();
-    carregarRotinas();
   } else if (destino === "comparador") {
     renderComparador();
     carregarComparador();
@@ -753,7 +744,7 @@ if (els.btnFinIrCarteira) {
   els.btnFinIrCarteira.addEventListener("click", () => aplicarNavegacao("carteira"));
 }
 
-// ================= RESUMO DO DASHBOARD =================
+// ================= RESUMO DA HOME =================
 function atualizarResumoDashboard() {
   const totais = calcularTotaisPorCategoria();
   const alertas = state.carteiraAtivos.filter((a) => a.precoTeto && Number(a.precoAtual) >= Number(a.precoTeto));
@@ -764,25 +755,19 @@ function atualizarResumoDashboard() {
     els.dashCarteiraSub.textContent = `${state.carteiraAtivos.length} ativos • ${lucroPct >= 0 ? "+" : ""}${lucroPct.toFixed(1)}%`;
   }
 
-  if (els.dashFinSaldo) {
-    const entradas = state.financas.filter((f) => String(f.tipo).toUpperCase() === "ENTRADA").reduce((a, f) => a + (Number(f.valor) || 0), 0);
-    const saidas = state.financas.filter((f) => String(f.tipo).toUpperCase() === "SAIDA").reduce((a, f) => a + (Number(f.valor) || 0), 0);
-    const saldo = entradas - saidas;
-    els.dashFinSaldo.textContent = formatarMoeda(saldo);
-    els.dashFinSaldo.className = `dash-kpi-val mono ${saldo >= 0 ? "positive" : "negative"}`;
-    els.dashFinSub.textContent = `${state.financas.length} lançamentos`;
-  }
-
-  if (els.dashAporteMeta) {
-    els.dashAporteMeta.textContent = formatarMoeda(state.aporteMensal);
-  }
-
   if (els.dashAlertasCount) {
     els.dashAlertasCount.textContent = String(alertas.length);
     els.dashAlertasCount.style.color = alertas.length > 0 ? "var(--gold)" : "#fff";
     els.dashAlertasSub.textContent = alertas.length > 0
       ? `Bateu meta: ${alertas.map((a) => a.ticker).join(", ")}`
       : "Nenhum ativo na meta de venda";
+  }
+
+  if (els.dashCatalogoTotal) {
+    const estoque = (state.itens || []).filter((i) => !i.status);
+    const totalEstoque = estoque.reduce((acc, i) => acc + (Number(i.valorPago) || 0), 0);
+    els.dashCatalogoTotal.textContent = formatarMoeda(totalEstoque);
+    els.dashCatalogoSub.textContent = `${estoque.length} ${estoque.length === 1 ? "item" : "itens"} em estoque`;
   }
 }
 
@@ -1879,260 +1864,13 @@ async function excluirAtivo(ativo) {
   }
 }
 
-// ================= FINANÇAS (/api/financas) + PARCELAS + DONUT =================
+// ================= UTILITÁRIO DE DATA =================
 function formatarDataBr(isoDate) {
   if (!isoDate) return "—";
   const partes = String(isoDate).split("-");
-  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  if (partes.length === 3) return ${partes[2]}//;
   return String(isoDate);
 }
-
-async function carregarFinancas() {
-  const cached = lerCache("financas");
-  if (Array.isArray(cached) && state.financas.length === 0) {
-    state.financas = cached;
-    renderFinancas();
-  }
-  try {
-    const dados = await apiRequest(API_FINANCAS);
-    state.financas = Array.isArray(dados) ? dados : [];
-    salvarCache("financas", state.financas);
-    els.statusFinancas.textContent = `Conectado (${state.financas.length})`;
-    els.statusFinancas.className = "financas-status ok";
-  } catch (err) {
-    if (!cached) state.financas = [];
-    els.statusFinancas.textContent = `Erro (${err.message})`;
-    els.statusFinancas.className = "financas-status error";
-  }
-  renderFinancas();
-  atualizarResumoDashboard();
-}
-
-function renderFinancas() {
-  const entradas = state.financas.filter((f) => String(f.tipo).toUpperCase() === "ENTRADA");
-  const saidas = state.financas.filter((f) => String(f.tipo).toUpperCase() === "SAIDA");
-
-  const totalEntradas = entradas.reduce((acc, f) => acc + (Number(f.valor) || 0), 0);
-  const totalSaidas = saidas.reduce((acc, f) => acc + (Number(f.valor) || 0), 0);
-  const saldo = totalEntradas - totalSaidas;
-
-  els.finSaldo.textContent = formatarMoeda(saldo);
-  els.finSaldo.className = `kpi-value mono ${saldo >= 0 ? "positive" : "negative"}`;
-  els.finSaldoSub.textContent = saldo >= 0 ? "Saldo positivo" : "Gastos acima dos ganhos";
-  els.finEntradas.textContent = formatarMoeda(totalEntradas);
-  els.finEntradasSub.textContent = `${entradas.length} entrada(s)`;
-  els.finSaidas.textContent = formatarMoeda(totalSaidas);
-  els.finSaidasSub.textContent = `${saidas.length} saída(s)`;
-
-  const categoriasUnicas = [...new Set(state.financas.map((f) => f.categoria).filter(Boolean))].sort();
-  const prevCat = state.finFiltroCategoria;
-  els.finFiltroCategoria.innerHTML = `<option value="todas">Todas as categorias</option>`;
-  categoriasUnicas.forEach((cat) => {
-    const opt = document.createElement("option");
-    opt.value = cat;
-    opt.textContent = cat;
-    els.finFiltroCategoria.appendChild(opt);
-  });
-  els.finFiltroCategoria.value = categoriasUnicas.includes(prevCat) ? prevCat : "todas";
-  state.finFiltroCategoria = els.finFiltroCategoria.value;
-
-  const termo = state.activeNav === "financas" ? state.busca.trim().toLowerCase() : "";
-  const filtrados = state.financas
-    .filter((f) => {
-      if (state.finFiltroTipo === "PARCELADO") {
-        if (!f.parcelasTotal || f.parcelasTotal <= 1) return false;
-      } else if (state.finFiltroTipo !== "todos" && String(f.tipo).toUpperCase() !== state.finFiltroTipo) {
-        return false;
-      }
-      if (state.finFiltroCategoria !== "todas" && f.categoria !== state.finFiltroCategoria) return false;
-      if (!termo) return true;
-      return (
-        String(f.descricao ?? "").toLowerCase().includes(termo) ||
-        String(f.categoria ?? "").toLowerCase().includes(termo)
-      );
-    })
-    .sort((a, b) => String(b.data ?? "").localeCompare(String(a.data ?? "")));
-
-  els.finLista.innerHTML = "";
-  els.finEmptyState.classList.toggle("hidden", filtrados.length > 0);
-
-  filtrados.forEach((item) => {
-    const isEntrada = String(item.tipo).toUpperCase() === "ENTRADA";
-    const isParcelado = item.parcelasTotal && item.parcelasTotal > 1;
-    const row = document.createElement("div");
-    row.className = "fin-row";
-    row.innerHTML = `
-      <div class="fin-dir-icon ${isEntrada ? "entrada" : "saida"}">${isEntrada ? "↑" : "↓"}</div>
-      <div class="fin-row-info">
-        <span class="fin-row-desc">${escapeHtml(item.descricao)}</span>
-        <div class="fin-row-meta">
-          <span class="fin-cat-chip">${escapeHtml(item.categoria || "Sem categoria")}</span>
-          ${isParcelado ? `<span class="parcela-chip mono">${item.parcelaAtual || 1}/${item.parcelasTotal}x</span>` : ""}
-          <span>${formatarDataBr(item.data)}</span>
-        </div>
-      </div>
-      <strong class="fin-row-value mono ${isEntrada ? "positive" : "negative"}">
-        ${isEntrada ? "+" : "-"}${formatarMoeda(item.valor)}
-      </strong>
-      <div class="card-actions">
-        <button class="btn-mini btn-edit" type="button">Editar</button>
-        <button class="btn-mini danger btn-delete" type="button">✕</button>
-      </div>
-    `;
-    row.querySelector(".btn-edit").addEventListener("click", () => abrirEdicaoFinanca(item));
-    row.querySelector(".btn-delete").addEventListener("click", () => excluirFinanca(item));
-    els.finLista.appendChild(row);
-  });
-
-  // Gráfico Donut + Barras por categoria
-  const grupo = state.financas.filter((f) => String(f.tipo).toUpperCase() === state.finCatMode);
-  const totalGrupo = grupo.reduce((acc, f) => acc + (Number(f.valor) || 0), 0);
-  const mapa = new Map();
-  grupo.forEach((f) => {
-    const cat = f.categoria || "Outros";
-    mapa.set(cat, (mapa.get(cat) || 0) + (Number(f.valor) || 0));
-  });
-
-  const ordenado = [...mapa.entries()].sort((a, b) => b[1] - a[1]);
-  const donutSegs = ordenado.map(([, val], idx) => ({
-    value: val,
-    color: DONUT_PALETTE[idx % DONUT_PALETTE.length],
-  }));
-  renderSvgDonut(
-    els.finDonutChart,
-    donutSegs,
-    state.finCatMode === "SAIDA" ? "Total Gastos" : "Total Ganhos",
-    formatarMoeda(totalGrupo)
-  );
-
-  els.finCategoriasResumo.innerHTML = "";
-  if (ordenado.length === 0) {
-    els.finCategoriasResumo.innerHTML = `<div class="cat-empty">Nenhum registro de ${state.finCatMode === "SAIDA" ? "gastos" : "ganhos"} ainda.</div>`;
-  } else {
-    ordenado.forEach(([cat, val], idx) => {
-      const pct = totalGrupo > 0 ? (val / totalGrupo) * 100 : 0;
-      const cor = DONUT_PALETTE[idx % DONUT_PALETTE.length];
-      const el = document.createElement("div");
-      el.className = "cat-bar-item";
-      el.innerHTML = `
-        <div class="cat-bar-head">
-          <span class="alocacao-dot-name"><span class="alocacao-dot" style="background:${cor}"></span>${escapeHtml(cat)}</span>
-          <span class="cat-bar-val mono">${formatarMoeda(val)} (${pct.toFixed(0)}%)</span>
-        </div>
-        <div class="cat-bar-track">
-          <div class="cat-bar-fill" style="width:${pct.toFixed(1)}%;background:${cor};"></div>
-        </div>
-      `;
-      els.finCategoriasResumo.appendChild(el);
-    });
-  }
-}
-
-function setTipoModalFinanca(tipo) {
-  els.finInputTipo.value = tipo;
-  els.btnTipoEntrada.className = `tipo-option ${tipo === "ENTRADA" ? "active-entrada" : ""}`;
-  els.btnTipoSaida.className = `tipo-option ${tipo === "SAIDA" ? "active-saida" : ""}`;
-}
-
-function abrirCriacaoFinanca() {
-  els.modalFinancaTitle.textContent = "Novo Lançamento";
-  els.finInputId.value = "";
-  els.finInputDescricao.value = "";
-  els.finInputValor.value = "";
-  els.finInputData.value = new Date().toISOString().slice(0, 10);
-  els.finInputCategoria.value = "Salário";
-  els.finInputParcelas.value = "1";
-  els.finParcelasGroup.classList.remove("hidden");
-  setTipoModalFinanca("ENTRADA");
-  els.modalFinanca.classList.remove("hidden");
-  setTimeout(() => els.finInputDescricao.focus(), 30);
-}
-
-function abrirEdicaoFinanca(item) {
-  els.modalFinancaTitle.textContent = "Editar Lançamento";
-  els.finInputId.value = item.id ?? "";
-  els.finInputDescricao.value = item.descricao ?? "";
-  els.finInputValor.value = item.valor ?? "";
-  els.finInputData.value = item.data ?? new Date().toISOString().slice(0, 10);
-  els.finInputCategoria.value = item.categoria ?? "Outros";
-  els.finParcelasGroup.classList.add("hidden");
-  setTipoModalFinanca(String(item.tipo || "ENTRADA").toUpperCase());
-  els.modalFinanca.classList.remove("hidden");
-  setTimeout(() => els.finInputDescricao.focus(), 30);
-}
-
-async function salvarFinanca(payload, id) {
-  const isEdit = Boolean(id);
-  try {
-    await apiRequest(isEdit ? `${API_FINANCAS}/${id}` : API_FINANCAS, {
-      method: isEdit ? "PUT" : "POST",
-      body: JSON.stringify(payload),
-    });
-    const parcelas = payload.parcelasTotal > 1 && !isEdit ? ` (${payload.parcelasTotal} parcelas geradas!)` : "";
-    showToast((isEdit ? "Lançamento atualizado!" : "Lançamento salvo!") + parcelas, "success");
-    fecharModais();
-    await carregarFinancas();
-  } catch (err) {
-    showToast(`Erro ao salvar (${err.message})`, "error");
-  }
-}
-
-async function excluirFinanca(item) {
-  const ok = await confirmarAcao({
-    titulo: "Excluir lançamento?",
-    mensagem: `"${item.descricao}" será removido das suas finanças.`,
-    textoConfirmar: "Excluir",
-  });
-  if (!ok) return;
-  try {
-    await apiRequest(`${API_FINANCAS}/${item.id}`, { method: "DELETE" });
-    showToast("Lançamento removido.", "info");
-    await carregarFinancas();
-  } catch (err) {
-    showToast(`Erro ao excluir (${err.message})`, "error");
-  }
-}
-
-els.btnNovaFinanca.addEventListener("click", abrirCriacaoFinanca);
-els.btnTipoEntrada.addEventListener("click", () => setTipoModalFinanca("ENTRADA"));
-els.btnTipoSaida.addEventListener("click", () => {
-  setTipoModalFinanca("SAIDA");
-  if (["Salário", "Renda Extra"].includes(els.finInputCategoria.value)) {
-    els.finInputCategoria.value = "Alimentação";
-  }
-});
-document.querySelectorAll(".fin-tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.finFiltroTipo = btn.dataset.finFilter;
-    document.querySelectorAll(".fin-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    renderFinancas();
-  });
-});
-document.querySelectorAll(".cat-mode-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.finCatMode = btn.dataset.catMode;
-    document.querySelectorAll(".cat-mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    renderFinancas();
-  });
-});
-els.finFiltroCategoria.addEventListener("change", (e) => {
-  state.finFiltroCategoria = e.target.value;
-  renderFinancas();
-});
-els.formFinanca.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const id = els.finInputId.value.trim();
-  const payload = {
-    descricao: els.finInputDescricao.value.trim(),
-    valor: Number(els.finInputValor.value),
-    tipo: els.finInputTipo.value,
-    categoria: els.finInputCategoria.value,
-    data: els.finInputData.value,
-    parcelasTotal: id ? 1 : Math.max(1, Number(els.finInputParcelas.value) || 1),
-  };
-  await salvarFinanca(payload, id);
-});
-
 // ================= MERCADO & GRÁFICOS LIMPOS (TradingView) =================
 function hideBootSplash() {
   const splash = document.getElementById("app-boot-splash");
@@ -2758,317 +2496,6 @@ els.formAcaoCustom.addEventListener("submit", (e) => {
   els.acaoCustomTicker.value = "";
 });
 
-// ================= ROTINAS COMPLETAS (/api/rotinas) =================
-const ROTINA_TIPO_LABELS = {
-  CRIPTO: "Mundo Cripto",
-  POLITICA_BR: "Política do Brasil",
-  INVESTIMENTOS_BR: "Investimentos no Brasil",
-  EMPRESAS_IBOV: "Empresas vs Ibovespa",
-  DIVIDENDOS_FIIS: "Dividendos & FIIs",
-  BIG_TECHS: "Big Techs EUA",
-};
-
-function renderChartComparacaoIbov(container, symbol) {
-  if (!container || !symbol) return;
-  mountTradingViewWidget(
-    container,
-    "https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js",
-    {
-      symbols: [
-        [symbol.replace("BMFBOVESPA:", ""), `${symbol}|1M`],
-        ["Ibovespa", "BMFBOVESPA:IBOV|1M"],
-      ],
-      chartOnly: false,
-      width: "100%",
-      height: "100%",
-      locale: "br",
-      colorTheme: "dark",
-      autosize: true,
-      headerFontSize: "small",
-      fontFamily: "Inter, sans-serif",
-      fontSize: "10",
-      chartType: "line",
-      lineWidth: 2,
-      backgroundColor: "rgba(18, 19, 22, 1)",
-      widgetFontColor: "rgba(228, 228, 231, 1)",
-      dateRanges: ["1d|15", "1w|60", "1m|60", "12m|1D", "all|1W"],
-    }
-  );
-}
-
-async function carregarRotinas() {
-  try {
-    const dados = await apiRequest(API_ROTINAS);
-    state.rotinas = Array.isArray(dados) ? dados : [];
-  } catch {
-    state.rotinas = [];
-  }
-  renderRotinas();
-}
-
-async function alternarCampoRotina(rotina, campo) {
-  const payload = { ...rotina, [campo]: !rotina[campo] };
-  rotina[campo] = !rotina[campo];
-  renderRotinas();
-  try {
-    await apiRequest(`${API_ROTINAS}/${rotina.id}`, { method: "PUT", body: JSON.stringify(payload) });
-    if (campo === "mostrarNaHome" || campo === "ativa") carregarBriefingsHome();
-  } catch {
-    rotina[campo] = !rotina[campo];
-    renderRotinas();
-  }
-}
-
-function renderRotinas() {
-  const termo = state.activeNav === "rotinas" ? state.busca.trim().toLowerCase() : "";
-  const filtradas = state.rotinas.filter((r) => !termo || String(r.titulo || "").toLowerCase().includes(termo));
-  els.rotinasEmptyState.classList.toggle("hidden", filtradas.length > 0);
-  els.rotinasList.innerHTML = "";
-
-  filtradas.forEach((r) => {
-    const card = document.createElement("article");
-    card.className = `rotina-card${r.ativa ? "" : " inativa"}`;
-    const tipoLabel = ROTINA_TIPO_LABELS[r.tipo] || r.tipo;
-    const empresaInfo = r.tipo === "EMPRESAS_IBOV" && r.empresaTicker ? ` • ${r.empresaTicker} vs IBOV` : "";
-    const kwInfo = r.palavrasChave ? ` • Filtro: ${r.palavrasChave}` : "";
-
-    card.innerHTML = `
-      <div class="rotina-card-head">
-        <div>
-          <h4 class="rotina-card-title">${escapeHtml(r.titulo)}</h4>
-          <p class="rotina-card-sub">${escapeHtml(tipoLabel)}${escapeHtml(empresaInfo)} • ${escapeHtml(r.frequencia || "DIARIA")} às ${escapeHtml(r.horario || "08:00")}${escapeHtml(kwInfo)}</p>
-        </div>
-        <button class="rotina-chip ${r.ativa ? "on" : ""} btn-toggle-ativa" type="button" style="cursor:pointer;">${r.ativa ? "Ativa" : "Pausada"}</button>
-      </div>
-      <div class="rotina-chips">
-        <button class="rotina-chip ${r.mostrarNaHome ? "on" : ""} btn-toggle-home" type="button" style="cursor:pointer;">${r.mostrarNaHome ? "✓ Na Home" : "+ Mostrar na Home"}</button>
-        <button class="rotina-chip ${r.enviarEmail ? "on" : ""} btn-toggle-email" type="button" style="cursor:pointer;">${r.enviarEmail ? "✓ E-mail automático" : "+ Enviar por E-mail"}</button>
-      </div>
-      <div class="rotina-card-actions">
-        <div class="card-actions">
-          <button class="btn-mini btn-run-rotina" type="button">▶ Executar</button>
-          <button class="btn-mini btn-mail-rotina" type="button">✉ Enviar agora</button>
-        </div>
-        <div class="card-actions">
-          <button class="btn-mini btn-edit-rotina" type="button">Editar</button>
-          <button class="btn-mini danger btn-del-rotina" type="button">✕</button>
-        </div>
-      </div>
-    `;
-
-    card.querySelector(".btn-toggle-ativa").addEventListener("click", () => alternarCampoRotina(r, "ativa"));
-    card.querySelector(".btn-toggle-home").addEventListener("click", () => alternarCampoRotina(r, "mostrarNaHome"));
-    card.querySelector(".btn-toggle-email").addEventListener("click", () => alternarCampoRotina(r, "enviarEmail"));
-    card.querySelector(".btn-run-rotina").addEventListener("click", () => executarRotina(r, false));
-    card.querySelector(".btn-mail-rotina").addEventListener("click", () => executarRotina(r, true));
-    card.querySelector(".btn-edit-rotina").addEventListener("click", () => abrirModalRotina(null, r));
-    card.querySelector(".btn-del-rotina").addEventListener("click", () => excluirRotina(r));
-    els.rotinasList.appendChild(card);
-  });
-}
-
-function atualizarCamposEmpresaRotina() {
-  els.rotinaEmpresaGroup.classList.toggle("hidden", els.rotinaInputTipo.value !== "EMPRESAS_IBOV");
-}
-
-function abrirModalRotina(templateTipo = null, rotina = null) {
-  if (rotina) {
-    els.modalRotinaTitle.textContent = "Editar Rotina";
-    els.rotinaInputId.value = rotina.id ?? "";
-    els.rotinaInputTipo.value = rotina.tipo || "CRIPTO";
-    els.rotinaInputTitulo.value = rotina.titulo || "";
-    els.rotinaInputEmpresaTicker.value = (rotina.empresaTicker || "").replace("BMFBOVESPA:", "");
-    els.rotinaInputEmpresaNome.value = rotina.empresaNome || "";
-    els.rotinaInputKeywords.value = rotina.palavrasChave || "";
-    els.rotinaInputPeriodo.value = String(rotina.periodoDias || 1);
-    els.rotinaInputFrequencia.value = rotina.frequencia || "DIARIA";
-    els.rotinaInputHorario.value = rotina.horario || "08:00";
-    els.rotinaInputHome.checked = Boolean(rotina.mostrarNaHome);
-    els.rotinaInputEmail.checked = Boolean(rotina.enviarEmail);
-    els.rotinaInputAtiva.checked = Boolean(rotina.ativa);
-  } else {
-    els.modalRotinaTitle.textContent = "Nova Rotina";
-    els.rotinaInputId.value = "";
-    const tipo = templateTipo || "CRIPTO";
-    els.rotinaInputTipo.value = tipo;
-    const titulos = {
-      CRIPTO: "Como está o Mundo Cripto",
-      POLITICA_BR: "Como está a Política do Brasil",
-      INVESTIMENTOS_BR: "Como estão os Investimentos no Brasil",
-      EMPRESAS_IBOV: "Petrobras (PETR4) vs Ibovespa",
-      DIVIDENDOS_FIIS: "Dividendos & Fundos Imobiliários",
-      BIG_TECHS: "Big Techs & Stocks EUA",
-    };
-    els.rotinaInputTitulo.value = titulos[tipo] || "";
-    els.rotinaInputEmpresaTicker.value = tipo === "EMPRESAS_IBOV" ? "PETR4" : "";
-    els.rotinaInputEmpresaNome.value = tipo === "EMPRESAS_IBOV" ? "Petrobras" : "";
-    els.rotinaInputKeywords.value = "";
-    els.rotinaInputPeriodo.value = "1";
-    els.rotinaInputFrequencia.value = "DIARIA";
-    els.rotinaInputHorario.value = "08:00";
-    els.rotinaInputHome.checked = true;
-    els.rotinaInputEmail.checked = false;
-    els.rotinaInputAtiva.checked = true;
-  }
-  atualizarCamposEmpresaRotina();
-  els.modalRotina.classList.remove("hidden");
-}
-
-async function salvarRotina(payload, id) {
-  try {
-    await apiRequest(id ? `${API_ROTINAS}/${id}` : API_ROTINAS, {
-      method: id ? "PUT" : "POST",
-      body: JSON.stringify(payload),
-    });
-    showToast(id ? "Rotina atualizada!" : "Rotina criada!", "success");
-    fecharModais();
-    await carregarRotinas();
-    carregarBriefingsHome();
-  } catch (err) {
-    showToast(`Erro ao salvar rotina (${err.message})`, "error");
-  }
-}
-
-async function excluirRotina(r) {
-  const ok = await confirmarAcao({
-    titulo: `Excluir "${r.titulo}"?`,
-    mensagem: "Esta rotina deixará de aparecer no painel e nos disparos automáticos.",
-    textoConfirmar: "Excluir",
-  });
-  if (!ok) return;
-  try {
-    await apiRequest(`${API_ROTINAS}/${r.id}`, { method: "DELETE" });
-    showToast("Rotina removida.", "info");
-    await carregarRotinas();
-    carregarBriefingsHome();
-  } catch (err) {
-    showToast(`Erro ao excluir (${err.message})`, "error");
-  }
-}
-
-async function executarRotina(rotina, forcarEmail = false) {
-  try {
-    const res = await apiRequest(`${API_ROTINAS}/${rotina.id}/executar?forcarEmail=${forcarEmail}`, { method: "POST" });
-    els.rotinaResultadoPanel.classList.remove("hidden");
-    els.rotinaResultadoTitulo.textContent = res.rotina.titulo;
-    els.rotinaResultadoMeta.textContent = `Atualizado em ${res.geradoEm} • ${res.destinatarioEmail}`;
-    els.btnRotinaMailto.href = `mailto:${encodeURIComponent(res.destinatarioEmail)}?subject=${encodeURIComponent(`[Nexus K] ${res.rotina.titulo}`)}&body=${encodeURIComponent(res.textoResumo || "")}`;
-    els.btnRotinaMailto.classList.remove("hidden");
-
-    if (res.emailStatus === "ENVIADO") {
-      els.rotinaResultadoEmailStatus.className = "rotina-email-banner ok";
-      els.rotinaResultadoEmailStatus.textContent = `✓ Briefing enviado para ${res.destinatarioEmail}!`;
-      els.rotinaResultadoEmailStatus.classList.remove("hidden");
-      showToast("E-mail enviado!", "success");
-    } else if (res.emailStatus === "SMTP_NAO_CONFIGURADO") {
-      els.rotinaResultadoEmailStatus.className = "rotina-email-banner";
-      els.rotinaResultadoEmailStatus.textContent = `SMTP não configurado neste servidor. Use "✉ Abrir no E-mail" se quiser encaminhar manualmente.`;
-      els.rotinaResultadoEmailStatus.classList.remove("hidden");
-    } else {
-      els.rotinaResultadoEmailStatus.classList.add("hidden");
-    }
-
-    if (res.rotina.tipo === "EMPRESAS_IBOV" && res.rotina.empresaTicker) {
-      els.rotinaResultadoChartWrap.classList.remove("hidden");
-      renderChartComparacaoIbov(els.rotinaResultadoChart, res.rotina.empresaTicker);
-    } else {
-      els.rotinaResultadoChartWrap.classList.add("hidden");
-      els.rotinaResultadoChart.innerHTML = "";
-    }
-
-    const noticias = Array.isArray(res.noticias) ? res.noticias : [];
-    els.rotinaResultadoNoticias.innerHTML = "";
-    if (noticias.length === 0) {
-      els.rotinaResultadoNoticias.innerHTML = `<div class="cat-empty">Nenhuma notícia encontrada neste período.</div>`;
-    } else {
-      noticias.forEach((n) => {
-        const a = document.createElement("a");
-        a.className = "news-card";
-        a.href = n.link || "#";
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.innerHTML = `<span class="news-title">${escapeHtml(n.titulo)}</span><div class="news-meta"><span class="news-source">${escapeHtml(n.fonte)}</span><span>${formatarDataNoticia(n.data)}</span></div>`;
-        els.rotinaResultadoNoticias.appendChild(a);
-      });
-    }
-    els.rotinaResultadoPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } catch (err) {
-    showToast(`Erro ao executar rotina (${err.message})`, "error");
-  }
-}
-
-async function carregarBriefingsHome() {
-  try {
-    const briefings = await apiRequest(`${API_ROTINAS}/briefings-home`);
-    if (!Array.isArray(briefings) || briefings.length === 0) {
-      els.homeRotinasSection.classList.add("hidden");
-      return;
-    }
-    els.homeRotinasSection.classList.remove("hidden");
-    els.homeRotinasGrid.innerHTML = "";
-    briefings.forEach((b) => {
-      const r = b.rotina;
-      const noticias = Array.isArray(b.noticias) ? b.noticias : [];
-      const card = document.createElement("article");
-      card.className = "home-rotina-card";
-      card.innerHTML = `
-        <div class="home-rotina-head">
-          <div>
-            <h4 class="rotina-card-title">${escapeHtml(r.titulo)}</h4>
-            <span class="rotina-card-sub">${escapeHtml(ROTINA_TIPO_LABELS[r.tipo] || r.tipo)}</span>
-          </div>
-          <span class="rotina-template-badge">${escapeHtml(r.horario || "08:00")}</span>
-        </div>
-        ${r.tipo === "EMPRESAS_IBOV" && r.empresaTicker ? `<div class="home-rotina-chart"></div>` : ""}
-        <div class="news-list" style="max-height:210px;"></div>
-      `;
-      const newsEl = card.querySelector(".news-list");
-      noticias.forEach((n) => {
-        const a = document.createElement("a");
-        a.className = "news-card";
-        a.href = n.link || "#";
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.innerHTML = `<span class="news-title">${escapeHtml(n.titulo)}</span><div class="news-meta"><span class="news-source">${escapeHtml(n.fonte)}</span><span>${formatarDataNoticia(n.data)}</span></div>`;
-        newsEl.appendChild(a);
-      });
-      els.homeRotinasGrid.appendChild(card);
-      if (r.tipo === "EMPRESAS_IBOV" && r.empresaTicker) {
-        renderChartComparacaoIbov(card.querySelector(".home-rotina-chart"), r.empresaTicker);
-      }
-    });
-  } catch {
-    els.homeRotinasSection.classList.add("hidden");
-  }
-}
-
-els.btnNovaRotina.addEventListener("click", () => abrirModalRotina());
-els.btnHomeReloadRotinas.addEventListener("click", carregarBriefingsHome);
-els.btnFecharResultadoRotina.addEventListener("click", () => els.rotinaResultadoPanel.classList.add("hidden"));
-els.rotinaInputTipo.addEventListener("change", atualizarCamposEmpresaRotina);
-document.querySelectorAll("[data-rotina-template]").forEach((btn) => {
-  btn.addEventListener("click", () => abrirModalRotina(btn.dataset.rotinaTemplate));
-});
-els.formRotina.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  await salvarRotina(
-    {
-      tipo: els.rotinaInputTipo.value,
-      titulo: els.rotinaInputTitulo.value.trim(),
-      empresaTicker: els.rotinaInputEmpresaTicker.value.trim(),
-      empresaNome: els.rotinaInputEmpresaNome.value.trim(),
-      palavrasChave: els.rotinaInputKeywords.value.trim(),
-      periodoDias: Number(els.rotinaInputPeriodo.value) || 1,
-      frequencia: els.rotinaInputFrequencia.value,
-      horario: els.rotinaInputHorario.value,
-      mostrarNaHome: els.rotinaInputHome.checked,
-      enviarEmail: els.rotinaInputEmail.checked,
-      ativa: els.rotinaInputAtiva.checked,
-    },
-    els.rotinaInputId.value.trim()
-  );
-});
-
 // ================= COMPRAS & VENDAS PESSOAIS (/api/comparador) =================
 async function carregarComparador() {
   try {
@@ -3309,6 +2736,7 @@ async function carregarItens() {
     state.itens = [];
   }
   renderTudoCatalogo();
+  atualizarResumoDashboard();
 }
 
 function renderTudoCatalogo() {
@@ -3623,8 +3051,6 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharModa
 els.btnApiInfo.addEventListener("click", () => els.modalApi.classList.remove("hidden"));
 els.btnRecarregar.addEventListener("click", () => {
   if (temPermissao("carteira")) carregarCarteira(true);
-  if (temPermissao("financas")) carregarFinancas();
-  if (temPermissao("rotinas")) { carregarRotinas(); carregarBriefingsHome(); }
   if (temPermissao("comparador")) carregarComparador();
   if (temPermissao("catalogo")) carregarItens();
   if (state.usuario && state.usuario.admin) carregarAdminUsuarios();
@@ -3633,13 +3059,12 @@ els.btnRecarregar.addEventListener("click", () => {
 
 els.inputBusca.addEventListener("input", (e) => {
   state.busca = e.target.value;
-  if (state.activeNav === "financas") renderFinancas();
-  else if (state.activeNav === "acoes") renderAcoesMiniGrid();
+  if (state.activeNav === "acoes") renderAcoesMiniGrid();
   else if (state.activeNav === "carteira") renderCarteira();
   else if (state.activeNav === "comparador") renderComparador();
-  else if (state.activeNav === "rotinas") renderRotinas();
   else if (state.activeNav === "admin") renderAdminUsuarios();
   else if (state.activeNav === "catalogo") renderTudoCatalogo();
+  atualizarResumoDashboard();
 });
 
 function setAuthMode(mode) {
@@ -3692,8 +3117,6 @@ function mostrarApp(user) {
       if (!state.acoesInicializado) renderAcoesView(false);
     }
     if (temPermissao("carteira")) carregarCarteira(true);
-    if (temPermissao("financas")) carregarFinancas();
-    if (temPermissao("rotinas")) carregarRotinas();
     if (temPermissao("comparador")) carregarComparador();
     if (temPermissao("catalogo")) carregarItens();
     if (user && user.admin) carregarAdminUsuarios();
