@@ -189,12 +189,28 @@ public class MercadoController {
                     new String[]{RSS_URL, "Mercado"}
                 );
 
+        List<CompletableFuture<List<Map<String, String>>>> tarefas = feeds.stream()
+                .map(feed -> CompletableFuture.supplyAsync(() -> {
+                    List<Map<String, String>> parcial = new ArrayList<>();
+                    buscarFeedRss(feed[0], feed[1], cat.toUpperCase(), parcial, new HashSet<>());
+                    return parcial;
+                }))
+                .toList();
+
         List<Map<String, String>> resultado = new ArrayList<>();
         Set<String> titulosVistos = new HashSet<>();
 
-        for (String[] feed : feeds) {
-            if (resultado.size() >= MAX_NOTICIAS) break;
-            buscarFeedRss(feed[0], feed[1], cat.toUpperCase(), resultado, titulosVistos);
+        for (CompletableFuture<List<Map<String, String>>> f : tarefas) {
+            try {
+                for (Map<String, String> item : f.join()) {
+                    if (resultado.size() >= MAX_NOTICIAS) break;
+                    String chave = item.getOrDefault("titulo", "").toLowerCase();
+                    if (titulosVistos.add(chave)) {
+                        resultado.add(item);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
         }
 
         if (!resultado.isEmpty()) {
@@ -209,7 +225,7 @@ public class MercadoController {
         try {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(6))
+                    .timeout(Duration.ofSeconds(4))
                     .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) NexusK/4.5")
                     .GET()
                     .build();

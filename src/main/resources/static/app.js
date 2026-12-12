@@ -500,7 +500,17 @@ function aplicarPermissoesUI(user) {
   });
 }
 
+const tabFreshness = {
+  noticias: 0,
+  acoes: 0,
+  carteira: 0,
+  catalogo: 0,
+  perfil: 0,
+  admin: 0,
+};
+
 function aplicarNavegacao(nav) {
+  if (!nav) return;
   let destino = nav;
   if (state.usuario && !temPermissao(destino)) {
     const firstAllowed = MODULOS_SISTEMA.find((m) => temPermissao(m.key));
@@ -508,7 +518,7 @@ function aplicarNavegacao(nav) {
   }
 
   state.activeNav = destino;
-  document.querySelectorAll(".dock-btn").forEach((b) =>
+  document.querySelectorAll(".dock-btn[data-nav]").forEach((b) =>
     b.classList.toggle("active", b.dataset.nav === destino)
   );
 
@@ -524,27 +534,45 @@ function aplicarNavegacao(nav) {
   els.adminView.classList.toggle("hidden", destino !== "admin");
   els.btnNovoJogo.classList.toggle("hidden", destino !== "catalogo");
 
+  const agora = Date.now();
   if (destino === "dashboard") {
-    carregarNoticiasMercado(state.newsCategoria);
-    atualizarResumoDashboard();
+    if (agora - tabFreshness.noticias > 10 * 60 * 1000) {
+      tabFreshness.noticias = agora;
+      carregarNoticiasMercado(false);
+    }
   } else if (destino === "acoes") {
     initMercadoWidgets();
-    renderAcoesView(false);
+    if (!state.acoesInicializado || agora - tabFreshness.acoes > 60 * 1000) {
+      tabFreshness.acoes = agora;
+      renderAcoesView(false);
+    }
   } else if (destino === "carteira") {
     renderCarteira();
-    carregarCarteira(true);
+    if (agora - tabFreshness.carteira > 90 * 1000) {
+      tabFreshness.carteira = agora;
+      carregarCarteira(true);
+    }
   } else if (destino === "catalogo") {
     renderTudoCatalogo();
-    carregarItens();
+    if (agora - tabFreshness.catalogo > 120 * 1000) {
+      tabFreshness.catalogo = agora;
+      carregarItens();
+    }
   } else if (destino === "perfil") {
-    carregarPerfilSocial();
-    carregarUsuariosSocial(els.socialBuscaInput ? els.socialBuscaInput.value : "");
+    if (agora - tabFreshness.perfil > 60 * 1000) {
+      tabFreshness.perfil = agora;
+      carregarPerfilSocial();
+      carregarUsuariosSocial(els.socialBuscaInput ? els.socialBuscaInput.value : "");
+    }
   } else if (destino === "admin") {
-    carregarAdminUsuarios();
+    if (agora - tabFreshness.admin > 60 * 1000) {
+      tabFreshness.admin = agora;
+      carregarAdminUsuarios();
+    }
   }
 }
 
-document.querySelectorAll(".dock-btn").forEach((btn) => {
+document.querySelectorAll(".dock-btn[data-nav]").forEach((btn) => {
   btn.addEventListener("click", () => aplicarNavegacao(btn.dataset.nav));
 });
 
@@ -3205,27 +3233,17 @@ function mostrarApp(user) {
   aplicarNavegacao(destinoInicial);
 
   // Home não tem iframes pesados — libera imediatamente!
-  if (destinoInicial === "acoes") {
-    aguardarWidgetsCriticos([els.tvTickerTape, els.tvMainChart], 1400);
-  } else {
-    hideBootSplash();
-  }
+  hideBootSplash();
 
-  // Pré-carrega dados secundários e pré-aquece Mercado Financeiro em segundo plano
+  // Carrega apenas o sino de notificações em segundo plano (sem sobrecarregar com TradingView/Carteira/Catálogo)
   setTimeout(() => {
-    if (temPermissao("acoes")) {
-      initMercadoWidgets();
-      if (!state.acoesInicializado) renderAcoesView(false);
-    }
-    if (temPermissao("carteira")) carregarCarteira(true);
-    if (temPermissao("catalogo")) carregarItens();
     carregarPerfilSocial();
-    if (user && user.admin) carregarAdminUsuarios();
-  }, 350);
+  }, 500);
 }
 
 function mostrarLogin() {
   state.usuario = null;
+  Object.keys(tabFreshness).forEach((k) => { tabFreshness[k] = 0; });
   els.appLayout.classList.add("hidden");
   els.authScreen.classList.remove("hidden");
   hideBootSplash();
@@ -3384,9 +3402,9 @@ if (btnPerfilTrocarFoto && els.btnPerfilFoto) {
   btnPerfilTrocarFoto.addEventListener("click", () => els.btnPerfilFoto.click());
 }
 
-// Poll silencioso a cada 15s para atualizar o sino de notificações em tempo real
+// Poll silencioso a cada 30s (apenas quando a aba está visível) para atualizar o sino de notificações
 setInterval(() => {
-  if (!state.usuario) return;
+  if (!state.usuario || document.hidden) return;
   carregarPerfilSocial();
   if (fchatDrawer && !fchatDrawer.classList.contains("hidden")) {
     if (state.chatContatoAtivo) {
@@ -3397,7 +3415,7 @@ setInterval(() => {
       carregarConversasSocial();
     }
   }
-}, 15000);
+}, 30000);
 
 async function carregarPerfilSocial() {
   try {
