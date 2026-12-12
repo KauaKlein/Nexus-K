@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=30" />
+  <link rel="stylesheet" href="/styles.css?v=31" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -156,14 +156,78 @@
       </header>
 
       <main class="main-scroll">
-        <!-- ================= DASHBOARD / HOME ================= -->
+        <!-- ================= HOME ================= -->
         <section id="dashboard-market-view" class="market-view">
           <div class="market-topbar">
             <div>
-              <h2 class="market-title">Dashboard</h2>
-              <p class="market-subtitle">Mercados globais, cotações em tempo real, notícias 24h e agenda econômica</p>
+              <h2 class="market-title">Home</h2>
+              <p class="market-subtitle">Resumo pessoal da sua carteira, finanças, notícias 24h e rotinas</p>
             </div>
-            <span class="live-badge"><span class="live-dot"></span> Ao vivo</span>
+            <span class="live-badge"><span class="live-dot"></span> Online</span>
+          </div>
+
+          <!-- Resumo Pessoal Rápido (4 KPIs clicáveis) -->
+          <div class="home-summary-grid">
+            <button class="kpi-card home-kpi-btn" data-go-nav="carteira" type="button">
+              <div class="kpi-head"><span class="kpi-label">Patrimônio na Carteira</span></div>
+              <strong id="dash-carteira-total" class="kpi-value mono">R$ 0,00</strong>
+              <span id="dash-carteira-sub" class="kpi-sub">Carregando ativos...</span>
+            </button>
+            <button class="kpi-card home-kpi-btn" data-go-nav="financas" type="button">
+              <div class="kpi-head"><span class="kpi-label">Saldo em Finanças</span></div>
+              <strong id="dash-fin-saldo" class="kpi-value mono">R$ 0,00</strong>
+              <span id="dash-fin-sub" class="kpi-sub">Entradas vs. saídas</span>
+            </button>
+            <button class="kpi-card home-kpi-btn" data-go-nav="carteira" type="button">
+              <div class="kpi-head"><span class="kpi-label">Aporte Mensal</span></div>
+              <strong id="dash-aporte-meta" class="kpi-value mono">R$ 1.750,00</strong>
+              <span id="dash-aporte-sub" class="kpi-sub">Meta mensal de investimento</span>
+            </button>
+            <button class="kpi-card home-kpi-btn" data-go-nav="carteira" type="button">
+              <div class="kpi-head"><span class="kpi-label">Alertas de Preço Teto</span></div>
+              <strong id="dash-alertas-count" class="kpi-value mono">0</strong>
+              <span id="dash-alertas-sub" class="kpi-sub">Nenhum ativo no teto</span>
+            </button>
+          </div>
+
+          <!-- Notícias das Últimas 24h -->
+          <aside class="market-news-panel home-news-panel">
+            <div class="market-panel-head">
+              <div>
+                <h3 class="panel-subtitle">Notícias (Últimas 24h)</h3>
+                <p class="market-subtitle">Principais manchetes do mercado financeiro de hoje</p>
+              </div>
+              <button id="btn-reload-news" class="btn-mini" type="button">↻ Atualizar</button>
+            </div>
+            <div id="market-news-list" class="news-list news-list-home">
+              <div class="cat-empty">Carregando notícias de hoje...</div>
+            </div>
+          </aside>
+
+          <!-- Briefings das Rotinas marcadas para aparecer na Home -->
+          <div id="home-rotinas-section" class="home-rotinas-section hidden">
+            <div class="market-panel-head">
+              <div>
+                <h3 class="panel-subtitle">Briefings das Suas Rotinas</h3>
+                <p class="market-subtitle">Rotinas ativas configuradas para aparecer na tela inicial</p>
+              </div>
+              <button id="btn-home-reload-rotinas" class="btn-mini" type="button">↻ Atualizar Rotinas</button>
+            </div>
+            <div id="home-rotinas-grid" class="home-rotinas-grid"></div>
+          </div>
+        </section>
+
+        <!-- ================= MERCADO FINANCEIRO (ANTIGA AÇÕES + VISÃO DE MERCADO) ================= -->
+        <section id="acoes-view" class="market-view hidden">
+          <div class="market-topbar">
+            <div>
+              <h2 class="market-title">Mercado Financeiro</h2>
+              <p class="market-subtitle">Cotações ao vivo, visão do mercado, índices globais e ações acompanhadas</p>
+            </div>
+            <div class="acoes-actions">
+              <span class="live-badge"><span class="live-dot"></span> Ao vivo</span>
+              <button id="btn-adicionar-acao" class="btn-cta-white" type="button">+ Adicionar Ação</button>
+            </div>
           </div>
 
           <!-- Faixa ao vivo de cotações (Ticker Tape) -->
@@ -171,7 +235,7 @@
             <div id="tv-ticker-tape" class="tv-ticker-slot"></div>
           </div>
 
-          <!-- 3 Cards Nativos Bold (ultra rápidos, sem iframes pesados) -->
+          <!-- 3 Cards Nativos Bold (Dólar, Ibovespa, Bitcoin) -->
           <div class="mini-charts-grid">
             <button id="dash-native-dolar" class="dash-native-card" data-symbol="FX_IDC:USDBRL" type="button">
               <div class="dash-native-top">
@@ -205,70 +269,24 @@
             </button>
           </div>
 
-          <!-- Visão Limpa de Ativo + Notícias das Últimas 24h (máx. 6) -->
-          <div class="market-main-grid">
-            <div class="market-chart-panel">
-              <div class="market-panel-head">
-                <h3 class="panel-subtitle">Visão do Mercado</h3>
-                <div class="market-asset-tabs" role="tablist">
-                  <button class="asset-tab active" data-symbol="FX_IDC:USDBRL" type="button">Dólar</button>
-                  <button class="asset-tab" data-symbol="BMFBOVESPA:IBOV" type="button">Ibovespa</button>
-                  <button class="asset-tab" data-symbol="BINANCE:BTCUSDT" type="button">Bitcoin</button>
-                  <button class="asset-tab" data-symbol="BINANCE:ETHUSDT" type="button">Ethereum</button>
-                  <button class="asset-tab" data-symbol="BINANCE:SOLUSDT" type="button">Solana</button>
-                </div>
-              </div>
-              <div id="tv-main-chart" class="tv-main-slot tv-clean-slot"></div>
-            </div>
-
-            <aside class="market-news-panel">
-              <div class="market-panel-head">
-                <div>
-                  <h3 class="panel-subtitle">Notícias (Últimas 24h)</h3>
-                </div>
-                <button id="btn-reload-news" class="btn-mini" type="button">↻ Atualizar</button>
-              </div>
-              <div id="market-news-list" class="news-list news-list-compact">
-                <div class="cat-empty">Carregando notícias de hoje...</div>
-              </div>
-            </aside>
-          </div>
-
-          <!-- Segunda linha do Dashboard: Mercados Globais + Calendário Econômico (BR & EUA) -->
-          <div class="market-bottom-grid">
-            <div class="market-chart-panel">
-              <div class="market-panel-head">
-                <h3 class="panel-subtitle">Mercados Globais & Commodities</h3>
-                <span class="rotina-template-badge">Bolsas • Moedas • Cripto</span>
-              </div>
-              <div id="tv-market-overview" class="tv-bottom-slot"></div>
-            </div>
-          </div>
-
-          <!-- Briefings das Rotinas marcadas para aparecer na Home -->
-          <div id="home-rotinas-section" class="home-rotinas-section hidden">
+          <!-- Visão do Mercado -->
+          <div class="market-chart-panel">
             <div class="market-panel-head">
-              <div>
-                <h3 class="panel-subtitle">Briefings das Suas Rotinas</h3>
-                <p class="market-subtitle">Rotinas ativas configuradas para aparecer na tela inicial</p>
+              <h3 class="panel-subtitle">Visão do Mercado</h3>
+              <div class="market-asset-tabs" role="tablist">
+                <button class="asset-tab active" data-symbol="FX_IDC:USDBRL" type="button">Dólar</button>
+                <button class="asset-tab" data-symbol="BMFBOVESPA:IBOV" type="button">Ibovespa</button>
+                <button class="asset-tab" data-symbol="BINANCE:BTCUSDT" type="button">Bitcoin</button>
+                <button class="asset-tab" data-symbol="BINANCE:ETHUSDT" type="button">Ethereum</button>
+                <button class="asset-tab" data-symbol="BINANCE:SOLUSDT" type="button">Solana</button>
               </div>
-              <button id="btn-home-reload-rotinas" class="btn-mini" type="button">↻ Atualizar Rotinas</button>
             </div>
-            <div id="home-rotinas-grid" class="home-rotinas-grid"></div>
+            <div id="tv-main-chart" class="tv-main-slot tv-clean-slot"></div>
           </div>
-        </section>
 
-        <!-- ================= MINHAS AÇÕES (GRÁFICOS COMPACTOS) ================= -->
-        <section id="acoes-view" class="market-view hidden">
-          <div class="market-topbar">
-            <div>
-              <h2 class="market-title">Ações</h2>
-              <p class="market-subtitle">Acompanhe os gráficos das ações escolhidas por você</p>
-            </div>
-            <div class="acoes-actions">
-              <span class="live-badge"><span class="live-dot"></span> Ao vivo</span>
-              <button id="btn-adicionar-acao" class="btn-cta-white" type="button">+ Adicionar Ação</button>
-            </div>
+          <!-- Minhas Ações Acompanhadas -->
+          <div class="mercado-section-head">
+            <h3 class="panel-subtitle">Ações Acompanhadas</h3>
           </div>
 
           <div id="acoes-empty-state" class="empty-state hidden">
@@ -285,6 +303,17 @@
               <div id="acoes-asset-tabs" class="market-asset-tabs" role="tablist"></div>
             </div>
             <div id="tv-acoes-main-chart" class="tv-main-slot tv-clean-slot"></div>
+          </div>
+
+          <!-- Mercados Globais & Commodities -->
+          <div class="market-bottom-grid">
+            <div class="market-chart-panel">
+              <div class="market-panel-head">
+                <h3 class="panel-subtitle">Mercados Globais &amp; Commodities</h3>
+                <span class="rotina-template-badge">Bolsas • Moedas • Cripto</span>
+              </div>
+              <div id="tv-market-overview" class="tv-bottom-slot"></div>
+            </div>
           </div>
         </section>
 
@@ -376,19 +405,13 @@
             </div>
           </div>
 
-          <!-- Filtros de classe e ordenação -->
+          <!-- Cabeçalho dos Ativos por Classe (Acordeões expansíveis, sem aba Todos) -->
           <div class="catalog-header">
             <div class="catalog-left">
-              <div class="filter-tabs" role="tablist">
-                <button class="cart-tab-btn active" data-cart-filter="todos" type="button">Todos</button>
-                <button class="cart-tab-btn" data-cart-filter="ACOES_BR" type="button">Ações BR</button>
-                <button class="cart-tab-btn" data-cart-filter="FIIS" type="button">FIIs</button>
-                <button class="cart-tab-btn" data-cart-filter="TESOURO_CDI" type="button">Tesouro / CDI</button>
-                <button class="cart-tab-btn" data-cart-filter="STOCKS_EUA" type="button">Stocks EUA</button>
-                <button class="cart-tab-btn" data-cart-filter="CRIPTO" type="button">Cripto</button>
-              </div>
+              <h3 class="panel-subtitle" style="margin:0;">Meus Ativos por Classe</h3>
             </div>
-            <div class="catalog-right">
+            <div class="catalog-right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button id="btn-cart-toggle-all" class="btn-mini" type="button">Expandir tudo</button>
               <select id="cart-sort" class="fin-select" aria-label="Ordenar ativos da carteira">
                 <option value="maior-total">Maior valor total</option>
                 <option value="menor-total">Menor valor total</option>
@@ -404,7 +427,7 @@
             <p>Clique em <strong>+ Novo Ativo</strong> para adicionar suas ações, stocks, criptos ou Tesouro/CDI com preço médio e preço teto.</p>
           </div>
 
-          <div id="cart-ativos-grid" class="cart-ativos-grid"></div>
+          <div id="cart-ativos-grid" class="cart-accordions-wrap"></div>
 
           <!-- Evolução Patrimonial + Extrato & Proventos -->
           <div class="carteira-bottom-grid">
@@ -809,20 +832,17 @@
     <!-- DOCK DE NAVEGAÇÃO INFERIOR GLOBAL (Desktop, Tablet e Celular) -->
     <nav class="bottom-dock" aria-label="Navegação principal">
       <button class="dock-btn active" data-nav="dashboard" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7" rx="1.5" />
-          <rect x="14" y="3" width="7" height="7" rx="1.5" />
-          <rect x="3" y="14" width="7" height="7" rx="1.5" />
-          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z" />
         </svg>
-        <span>Dashboard</span>
+        <span>Home</span>
       </button>
       <button class="dock-btn" data-nav="acoes" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
           <polyline points="16 7 22 7 22 13" />
         </svg>
-        <span>Ações</span>
+        <span>Mercado</span>
       </button>
       <button class="dock-btn" data-nav="carteira" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1446,6 +1466,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=30"></script>
+  <script src="/app.js?v=31"></script>
 </body>
 </html>

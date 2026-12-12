@@ -12,8 +12,8 @@ const API_COMPARADOR = "/api/comparador";
 const API_ADMIN = "/api/admin";
 
 const MODULOS_SISTEMA = [
-  { key: "dashboard", label: "Dashboard" },
-  { key: "acoes", label: "Ações" },
+  { key: "dashboard", label: "Home" },
+  { key: "acoes", label: "Mercado Financeiro" },
   { key: "carteira", label: "Carteira" },
   { key: "financas", label: "Finanças" },
   { key: "rotinas", label: "Rotinas" },
@@ -46,6 +46,7 @@ const state = {
   cartMovFiltro: "todos",
   cartFiltro: "todos",
   cartSort: "maior-total",
+  cartClassesAbertas: new Set(),
   aporteMensal: 1750,
   metaPatrimonio: 100000,
   rotinas: [],
@@ -162,6 +163,7 @@ const els = {
   btnCarteiraImportar: document.getElementById("btn-carteira-importar"),
   cartImportFile: document.getElementById("cart-import-file"),
   cartSort: document.getElementById("cart-sort"),
+  btnCartToggleAll: document.getElementById("btn-cart-toggle-all"),
   cartEvolucaoChart: document.getElementById("cart-evolucao-chart"),
   cartEvolucaoSub: document.getElementById("cart-evolucao-sub"),
   cartMovLista: document.getElementById("cart-mov-lista"),
@@ -498,11 +500,11 @@ function aplicarNavegacao(nav) {
   els.inputBusca.placeholder = placeholders[destino] || "Buscar...";
 
   if (destino === "dashboard") {
-    initMercadoWidgets();
     carregarNoticiasMercado();
     atualizarResumoDashboard();
     if (temPermissao("rotinas")) carregarBriefingsHome();
   } else if (destino === "acoes") {
+    initMercadoWidgets();
     renderAcoesView(false);
   } else if (destino === "carteira") {
     renderCarteira();
@@ -855,12 +857,9 @@ function renderCarteira() {
 
   renderAportePreviews();
 
-  // Lista de ativos filtrados
+  // Lista de ativos filtrados pela busca (organizados em acordeões expansíveis por classe)
   const termo = state.activeNav === "carteira" ? state.busca.trim().toLowerCase() : "";
   const filtrados = state.carteiraAtivos.filter((a) => {
-    const bateuMeta = a.precoTeto && Number(a.precoAtual) >= Number(a.precoTeto);
-    if (state.cartFiltro === "META" && !bateuMeta) return false;
-    if (state.cartFiltro !== "todos" && state.cartFiltro !== "META" && a.categoria !== state.cartFiltro) return false;
     if (!termo) return true;
     return (
       String(a.ticker || "").toLowerCase().includes(termo) ||
@@ -868,7 +867,7 @@ function renderCarteira() {
     );
   });
 
-  // Ordenação dos ativos
+  // Ordenação dos ativos dentro de cada classe
   const calcTotal = (a) => (Number(a.quantidade) || 0) * (Number(a.precoAtual ?? a.precoMedio) || 0);
   const calcVarPct = (a) => {
     const pm = Number(a.precoMedio) || 0;
@@ -902,7 +901,7 @@ function renderCarteira() {
     CRIPTO: "Cripto",
   };
 
-  filtrados.forEach((a) => {
+  const criarCardAtivo = (a) => {
     const qtd = Number(a.quantidade) || 0;
     const pm = Number(a.precoMedio) || 0;
     const atual = Number(a.precoAtual ?? pm) || 0;
@@ -930,7 +929,7 @@ function renderCarteira() {
           </div>
           <span class="rotina-card-sub" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.nome || a.ticker)}</span>
         </div>
-        <strong class="mono">${formatarMoeda(totalAtivo)}</strong>
+        <strong class="mono ativo-total-val">${formatarMoeda(totalAtivo)}</strong>
       </div>
 
       ${bateuMeta ? `
@@ -943,11 +942,11 @@ function renderCarteira() {
       <div class="ativo-metrics-grid">
         <div class="ativo-metric">
           <span>Preço Médio</span>
-          <strong class="mono">${formatarMoeda(pm)}</strong>
+          <strong class="mono ativo-metric-val">${formatarMoeda(pm)}</strong>
         </div>
         <div class="ativo-metric">
           <span>Atual ${a.cotacaoAoVivo ? "(ao vivo)" : ""}</span>
-          <strong class="mono">${formatarMoeda(atual)}</strong>
+          <strong class="mono ativo-metric-val">${formatarMoeda(atual)}</strong>
         </div>
         <div class="ativo-metric">
           <span>Resultado</span>
@@ -956,8 +955,8 @@ function renderCarteira() {
       </div>
 
       <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
-        <span>Qtd: <strong class="mono" style="color:var(--text);">${qtd}</strong></span>
-        <span class="mono ${lucroAtivo >= 0 ? "positive" : "negative"}">${lucroAtivo >= 0 ? "+" : ""}${formatarMoeda(lucroAtivo)}</span>
+        <span>Qtd: <strong class="mono" style="color:var(--text);">${formatarQtd(qtd)}</strong></span>
+        <span class="mono ativo-lucro-val ${lucroAtivo >= 0 ? "positive" : "negative"}">${lucroAtivo >= 0 ? "+" : ""}${formatarMoeda(lucroAtivo)}</span>
       </div>
 
       ${temTeto ? `
@@ -984,8 +983,67 @@ function renderCarteira() {
     card.querySelector(".btn-ativo-aporte").addEventListener("click", () => abrirModalAporteAtivo(a));
     card.querySelector(".btn-ativo-edit").addEventListener("click", () => abrirModalAtivo(a));
     card.querySelector(".btn-ativo-del").addEventListener("click", () => excluirAtivo(a));
-    els.cartAtivosGrid.appendChild(card);
+    return card;
+  };
+
+  // Monta os 5 campos expansíveis por classe (sem aba Todos)
+  const classesComAtivos = METODOLOGIA_CARTEIRA.map((m) => ({
+    ...m,
+    ativos: filtrados.filter((a) => a.categoria === m.key),
+  })).filter((c) => !termo || c.ativos.length > 0);
+
+  classesComAtivos.forEach((classe) => {
+    const valClasse = classe.ativos.reduce((s, a) => s + calcTotal(a), 0);
+    const invClasse = classe.ativos.reduce((s, a) => s + (Number(a.quantidade) || 0) * (Number(a.precoMedio) || 0), 0);
+    const pctCarteira = total > 0 ? (valClasse / total) * 100 : 0;
+    const varClasse = invClasse > 0 ? ((valClasse - invClasse) / invClasse) * 100 : 0;
+    const aberta = Boolean(termo) || state.cartClassesAbertas.has(classe.key);
+
+    const acc = document.createElement("div");
+    acc.className = `cart-acc-card${aberta ? " is-open" : ""}`;
+    acc.innerHTML = `
+      <button class="cart-acc-head" type="button" aria-expanded="${aberta}">
+        <div class="cart-acc-left">
+          <span class="alocacao-dot" style="background:${classe.cor}"></span>
+          <strong class="cart-acc-title">${escapeHtml(classe.label)}</strong>
+          <span class="cart-acc-count">${classe.ativos.length} ${classe.ativos.length === 1 ? "ativo" : "ativos"}</span>
+        </div>
+        <div class="cart-acc-right">
+          <span class="cart-acc-total mono ativo-total-val">${formatarMoeda(valClasse)}</span>
+          <span class="cart-acc-pct mono">${pctCarteira.toFixed(1)}%</span>
+          <span class="cart-acc-var mono ${varClasse >= 0 ? "positive" : "negative"}">${varClasse >= 0 ? "+" : ""}${varClasse.toFixed(1)}%</span>
+          <span class="cart-acc-chevron" aria-hidden="true">▾</span>
+        </div>
+      </button>
+      <div class="cart-acc-body${aberta ? "" : " hidden"}"></div>
+    `;
+
+    const bodyEl = acc.querySelector(".cart-acc-body");
+    if (classe.ativos.length === 0) {
+      bodyEl.innerHTML = `<div class="cat-empty" style="padding:14px 4px;">Nenhum ativo cadastrado em ${escapeHtml(classe.label)}.</div>`;
+    } else {
+      const innerGrid = document.createElement("div");
+      innerGrid.className = "cart-ativos-grid";
+      classe.ativos.forEach((a) => innerGrid.appendChild(criarCardAtivo(a)));
+      bodyEl.appendChild(innerGrid);
+    }
+
+    acc.querySelector(".cart-acc-head").addEventListener("click", () => {
+      if (state.cartClassesAbertas.has(classe.key)) {
+        state.cartClassesAbertas.delete(classe.key);
+      } else {
+        state.cartClassesAbertas.add(classe.key);
+      }
+      renderCarteira();
+    });
+
+    els.cartAtivosGrid.appendChild(acc);
   });
+
+  if (els.btnCartToggleAll) {
+    const todasAbertas = METODOLOGIA_CARTEIRA.every((m) => state.cartClassesAbertas.has(m.key));
+    els.btnCartToggleAll.textContent = todasAbertas ? "Recolher tudo" : "Expandir tudo";
+  }
 
   renderEvolucaoPatrimonial(total, investido);
   renderMovimentacoesCarteira();
@@ -1606,6 +1664,18 @@ document.querySelectorAll(".cart-tab-btn").forEach((btn) => {
     renderCarteira();
   });
 });
+
+if (els.btnCartToggleAll) {
+  els.btnCartToggleAll.addEventListener("click", () => {
+    const todasAbertas = METODOLOGIA_CARTEIRA.every((m) => state.cartClassesAbertas.has(m.key));
+    if (todasAbertas) {
+      state.cartClassesAbertas.clear();
+    } else {
+      METODOLOGIA_CARTEIRA.forEach((m) => state.cartClassesAbertas.add(m.key));
+    }
+    renderCarteira();
+  });
+}
 
 if (els.cartSort) {
   els.cartSort.addEventListener("change", () => {
@@ -2311,7 +2381,7 @@ function initMercadoWidgets() {
 function renderMainChart(symbol) {
   state.chartSymbol = symbol;
   let label = symbol;
-  document.querySelectorAll("#dashboard-market-view .asset-tab").forEach((b) => {
+  document.querySelectorAll("#acoes-view .asset-tab").forEach((b) => {
     const active = b.dataset.symbol === symbol;
     b.classList.toggle("active", active);
     if (active) label = b.textContent;
@@ -2363,8 +2433,13 @@ async function carregarNoticiasMercado() {
   }
 }
 
-document.querySelectorAll("#dashboard-market-view .asset-tab").forEach((btn) => {
+document.querySelectorAll("#acoes-view .asset-tab").forEach((btn) => {
   btn.addEventListener("click", () => renderMainChart(btn.dataset.symbol));
+});
+document.querySelectorAll("[data-go-nav]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.goNav) aplicarNavegacao(btn.dataset.goNav);
+  });
 });
 els.btnReloadNews.addEventListener("click", carregarNoticiasMercado);
 
@@ -3577,23 +3652,26 @@ function mostrarApp(user) {
   const destinoInicial = state.activeNav || "dashboard";
   aplicarNavegacao(destinoInicial);
 
-  // Aguarda os gráficos principais do Dashboard pintarem antes de remover o splash
-  if (destinoInicial === "dashboard") {
+  // Home não tem iframes pesados — libera imediatamente!
+  if (destinoInicial === "acoes") {
     aguardarWidgetsCriticos([els.tvTickerTape, els.tvMainChart], 1400);
   } else {
     hideBootSplash();
   }
 
-  // Pré-carrega dados secundários e pré-aquece a aba Ações logo após o Dashboard priorizar rede
+  // Pré-carrega dados secundários e pré-aquece Mercado Financeiro em segundo plano
   setTimeout(() => {
-    if (temPermissao("acoes") && !state.acoesInicializado) renderAcoesView(false);
+    if (temPermissao("acoes")) {
+      initMercadoWidgets();
+      if (!state.acoesInicializado) renderAcoesView(false);
+    }
     if (temPermissao("carteira")) carregarCarteira(true);
     if (temPermissao("financas")) carregarFinancas();
     if (temPermissao("rotinas")) carregarRotinas();
     if (temPermissao("comparador")) carregarComparador();
     if (temPermissao("catalogo")) carregarItens();
     if (user && user.admin) carregarAdminUsuarios();
-  }, 450);
+  }, 350);
 }
 
 function mostrarLogin() {

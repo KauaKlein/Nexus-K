@@ -4840,6 +4840,181 @@ body.privacy-mode #cart-meta-sub {
   }
 }
 
+/* ================= HOME RESUMO PESSOAL + MERCADO FINANCEIRO ================= */
+.home-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.home-kpi-btn {
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+.home-kpi-btn:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(25, 28, 34, 0.96);
+  transform: translateY(-1px);
+}
+
+.home-news-panel {
+  margin-bottom: 20px;
+}
+
+.news-list.news-list-home {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  max-height: none;
+}
+
+.mercado-section-head {
+  margin: 22px 0 12px;
+}
+
+/* ================= CARTEIRA: ACORDEÕES EXPANSÍVEIS POR CLASSE ================= */
+.cart-accordions-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cart-acc-card {
+  background: rgba(18, 20, 24, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: border-color 0.16s ease;
+}
+
+.cart-acc-card.is-open {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.cart-acc-head {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.cart-acc-head:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.cart-acc-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cart-acc-title {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.cart-acc-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.cart-acc-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.cart-acc-total {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.cart-acc-pct {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #a1a1aa;
+  min-width: 44px;
+  text-align: right;
+}
+
+.cart-acc-var {
+  font-size: 12.5px;
+  font-weight: 700;
+  min-width: 52px;
+  text-align: right;
+}
+
+.cart-acc-var.positive { color: #34d399; }
+.cart-acc-var.negative { color: #f87171; }
+
+.cart-acc-chevron {
+  font-size: 15px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+  display: inline-block;
+}
+
+.cart-acc-card.is-open .cart-acc-chevron {
+  transform: rotate(180deg);
+  color: #ffffff;
+}
+
+.cart-acc-body {
+  padding: 4px 16px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 1020px) {
+  .home-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .news-list.news-list-home {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .cart-acc-head {
+    padding: 13px 14px;
+    flex-wrap: wrap;
+  }
+  .cart-acc-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 4px;
+    gap: 8px;
+  }
+  .cart-acc-body {
+    padding: 4px 12px 12px;
+  }
+}
+
+
 
 
 
