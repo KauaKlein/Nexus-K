@@ -53,6 +53,21 @@ public class AuthController {
         return ResponseEntity.ok(toUserDto(u));
     }
 
+    @PutMapping("/perfil/foto")
+    public ResponseEntity<?> atualizarFoto(@RequestBody Map<String, String> body) {
+        Usuario u = authHelper.getUsuarioLogado();
+        String foto = body.getOrDefault("fotoUrl", "").trim();
+        if (!foto.isEmpty()) {
+            boolean valida = foto.startsWith("data:image/") || foto.startsWith("https://");
+            if (!valida || foto.length() > 250_000) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Imagem inválida ou muito grande."));
+            }
+        }
+        u.setFotoUrl(foto);
+        usuarioRepository.save(u);
+        return ResponseEntity.ok(toUserDto(u));
+    }
+
     @GetMapping("/config")
     public Map<String, Object> config() {
         boolean googleEnabled = googleClientId != null

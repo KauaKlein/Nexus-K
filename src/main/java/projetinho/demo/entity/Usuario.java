@@ -29,7 +29,7 @@ public class Usuario {
     @Column(nullable = false)
     private String senha;
 
-    @Column(length = 500)
+    @Column(columnDefinition = "TEXT")
     private String fotoUrl;
 
     private String provider; // LOCAL ou GOOGLE

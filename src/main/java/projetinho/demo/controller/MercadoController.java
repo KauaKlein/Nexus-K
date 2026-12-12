@@ -22,9 +22,11 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -37,7 +39,7 @@ public class MercadoController {
     private static final String RSS_URL =
             "https://news.google.com/rss/search?q=(ibovespa+OR+dolar+OR+bitcoin+OR+selic+mercado+financeiro)+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419";
 
-    private static final int MAX_NOTICIAS = 6;
+    private static final int MAX_NOTICIAS = 15;
     private static final Pattern REGEX_PRICE = Pattern.compile("\"regularMarketPrice\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)");
     private static final Pattern REGEX_PREV = Pattern.compile("\"chartPreviousClose\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)");
     private static final Pattern REGEX_PREV_ALT = Pattern.compile("\"previousClose\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)");
@@ -163,75 +165,143 @@ public class MercadoController {
         return tvSymbol;
     }
 
+    private static final Pattern REGEX_IMG_SRC = Pattern.compile("<img[^>]+src=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
+    private record NewsCache(List<Map<String, String>> itens, Instant expiraEm) {}
+    private final Map<String, NewsCache> cacheNoticiasPorCat = new ConcurrentHashMap<>();
+
     @GetMapping("/noticias")
-    public synchronized List<Map<String, String>> listarNoticias() {
-        if (!cacheNoticias.isEmpty() && Instant.now().isBefore(cacheExpiraEm)) {
-            return cacheNoticias;
+    public List<Map<String, String>> listarNoticias(@RequestParam(defaultValue = "mercado") String categoria) {
+        String cat = "jogos".equalsIgnoreCase(categoria) ? "jogos" : "mercado";
+        NewsCache cached = cacheNoticiasPorCat.get(cat);
+        if (cached != null && !cached.itens().isEmpty() && Instant.now().isBefore(cached.expiraEm())) {
+            return cached.itens();
         }
 
-        List<Map<String, String>> resultado = new ArrayList<>();
-        Instant limite24h = Instant.now().minus(Duration.ofHours(24));
+        List<String[]> feeds = "jogos".equals(cat)
+                ? List.of(
+                    new String[]{"https://br.ign.com/feed.xml", "IGN Brasil"},
+                    new String[]{"https://www.eurogamer.pt/feed/news", "Eurogamer"},
+                    new String[]{"https://news.google.com/rss/search?q=(playstation+OR+xbox+OR+steam+OR+jogos+lan%C3%A7amento)+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Games"}
+                )
+                : List.of(
+                    new String[]{"https://www.infomoney.com.br/mercados/feed/", "InfoMoney"},
+                    new String[]{"https://g1.globo.com/rss/g1/economia/", "G1 Economia"},
+                    new String[]{RSS_URL, "Mercado"}
+                );
 
+        List<Map<String, String>> resultado = new ArrayList<>();
+        Set<String> titulosVistos = new HashSet<>();
+
+        for (String[] feed : feeds) {
+            if (resultado.size() >= MAX_NOTICIAS) break;
+            buscarFeedRss(feed[0], feed[1], cat.toUpperCase(), resultado, titulosVistos);
+        }
+
+        if (!resultado.isEmpty()) {
+            cacheNoticiasPorCat.put(cat, new NewsCache(resultado, Instant.now().plus(Duration.ofHours(1))));
+            return resultado;
+        }
+        return cached != null ? cached.itens() : List.of();
+    }
+
+    private void buscarFeedRss(String url, String fontePadrao, String categoria,
+                               List<Map<String, String>> destino, Set<String> titulosVistos) {
         try {
             HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(RSS_URL))
-                    .timeout(Duration.ofSeconds(8))
-                    .header("User-Agent", "Mozilla/5.0 (NexusK)")
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(6))
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) NexusK/4.5")
                     .GET()
                     .build();
 
             HttpResponse<InputStream> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofInputStream());
-            if (resp.statusCode() == 200) {
-                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-                factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-                Document doc = factory.newDocumentBuilder().parse(resp.body());
-                NodeList items = doc.getElementsByTagName("item");
+            if (resp.statusCode() != 200) return;
 
-                for (int i = 0; i < items.getLength() && resultado.size() < MAX_NOTICIAS; i++) {
-                    Element el = (Element) items.item(i);
-                    String pubDate = getTagText(el, "pubDate").trim();
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            Document doc = factory.newDocumentBuilder().parse(resp.body());
+            NodeList items = doc.getElementsByTagName("item");
 
-                    // Filtra rigorosamente notícias das últimas 24h
-                    if (!pubDate.isBlank()) {
-                        try {
-                            Instant dataNoticia = ZonedDateTime.parse(pubDate, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
-                            if (dataNoticia.isBefore(limite24h)) {
-                                continue;
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }
+            for (int i = 0; i < items.getLength() && destino.size() < MAX_NOTICIAS; i++) {
+                Element el = (Element) items.item(i);
+                String tituloBruto = getTagText(el, "title").trim();
+                String link = getTagText(el, "link").trim();
+                if (tituloBruto.isBlank() || link.isBlank()) continue;
 
-                    String tituloBruto = getTagText(el, "title");
-                    String link = getTagText(el, "link");
-                    String fonte = getTagText(el, "source");
-
-                    String titulo = tituloBruto;
-                    if (!fonte.isBlank() && tituloBruto.endsWith(" - " + fonte)) {
-                        titulo = tituloBruto.substring(0, tituloBruto.length() - (" - " + fonte).length());
-                    } else if (fonte.isBlank() && tituloBruto.contains(" - ")) {
-                        int idx = tituloBruto.lastIndexOf(" - ");
-                        fonte = tituloBruto.substring(idx + 3);
-                        titulo = tituloBruto.substring(0, idx);
-                    }
-
-                    Map<String, String> noticia = new LinkedHashMap<>();
-                    noticia.put("titulo", titulo.trim());
-                    noticia.put("fonte", fonte.isBlank() ? "Mercado" : fonte.trim());
-                    noticia.put("link", link.trim());
-                    noticia.put("data", pubDate);
-                    resultado.add(noticia);
+                String fonte = getTagText(el, "source").trim();
+                String titulo = tituloBruto;
+                if (!fonte.isBlank() && tituloBruto.endsWith(" - " + fonte)) {
+                    titulo = tituloBruto.substring(0, tituloBruto.length() - (" - " + fonte).length()).trim();
+                } else if (fonte.isBlank() && tituloBruto.contains(" - ") && url.contains("news.google.com")) {
+                    int idx = tituloBruto.lastIndexOf(" - ");
+                    fonte = tituloBruto.substring(idx + 3).trim();
+                    titulo = tituloBruto.substring(0, idx).trim();
                 }
 
-                if (!resultado.isEmpty()) {
-                    cacheNoticias = resultado;
-                    cacheExpiraEm = Instant.now().plus(Duration.ofMinutes(5));
-                }
+                String chave = titulo.toLowerCase();
+                if (!titulosVistos.add(chave)) continue;
+
+                String imagem = extrairImagemRss(el);
+                String pubDate = getTagText(el, "pubDate").trim();
+
+                Map<String, String> noticia = new LinkedHashMap<>();
+                noticia.put("titulo", titulo);
+                noticia.put("fonte", fonte.isBlank() ? fontePadrao : fonte);
+                noticia.put("link", link);
+                noticia.put("data", pubDate);
+                noticia.put("imagem", imagem);
+                noticia.put("categoria", categoria);
+                destino.add(noticia);
             }
         } catch (Exception ignored) {
         }
+    }
 
-        return !resultado.isEmpty() ? resultado : cacheNoticias;
+    private String extrairImagemRss(Element item) {
+        // 1. media:content / media:thumbnail
+        for (String tag : List.of("content", "thumbnail")) {
+            NodeList list = item.getElementsByTagNameNS("*", tag);
+            for (int i = 0; i < list.getLength(); i++) {
+                if (list.item(i) instanceof Element el) {
+                    String u = el.getAttribute("url");
+                    if (u != null && (u.startsWith("https://") || u.startsWith("http://"))) {
+                        return u.trim();
+                    }
+                }
+            }
+        }
+        // 2. enclosure
+        NodeList encs = item.getElementsByTagName("enclosure");
+        for (int i = 0; i < encs.getLength(); i++) {
+            if (encs.item(i) instanceof Element el) {
+                String u = el.getAttribute("url");
+                String type = el.getAttribute("type");
+                if (u != null && (u.startsWith("https://") || u.startsWith("http://"))
+                        && (type == null || type.isBlank() || type.startsWith("image/"))) {
+                    return u.trim();
+                }
+            }
+        }
+        // 3. <img src="..."> dentro de description ou content:encoded
+        for (String raw : List.of(getTagText(item, "description"), getTagTextNs(item, "encoded"))) {
+            if (raw != null && !raw.isBlank()) {
+                Matcher m = REGEX_IMG_SRC.matcher(raw);
+                if (m.find()) {
+                    String u = m.group(1).trim();
+                    if (u.startsWith("https://") || u.startsWith("http://")) {
+                        return u;
+                    }
+                }
+            }
+        }
+        return "";
+    }
+
+    private String getTagTextNs(Element parent, String localName) {
+        NodeList list = parent.getElementsByTagNameNS("*", localName);
+        if (list.getLength() == 0 || list.item(0) == null) return "";
+        return list.item(0).getTextContent() != null ? list.item(0).getTextContent() : "";
     }
 
     private String getTagText(Element parent, String tag) {

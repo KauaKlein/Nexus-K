@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=32" />
+  <link rel="stylesheet" href="/styles.css?v=41" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -96,20 +96,13 @@
           <span class="brand-name">NEXUS K</span>
         </div>
 
-        <div class="search-pill">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input id="input-busca" type="text" placeholder="Buscar no painel..." autocomplete="off" />
-        </div>
-
         <div class="topbar-pills">
-          <button id="btn-api-info" class="icon-circle-btn hidden" type="button" title="Contrato da API">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="16 18 22 12 16 6" />
-              <polyline points="8 6 2 12 8 18" />
+          <button id="btn-notificacoes" class="icon-circle-btn topbar-notif-btn" type="button" title="Notificações de mensagens">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
+            <span id="topbar-notif-badge" class="topbar-notif-badge hidden">0</span>
           </button>
 
           <button id="btn-privacy-toggle" class="icon-circle-btn" type="button" title="Modo privacidade (ocultar valores)">
@@ -136,14 +129,16 @@
           </button>
 
           <div class="topbar-user-pill">
-            <div id="profile-avatar" class="profile-avatar">NK</div>
-            <div class="profile-info">
-              <span id="profile-name" class="profile-name">Usuário</span>
-              <span id="status-api" class="status-inline status-ok">
-                <span class="status-dot"></span>
-                <span class="status-text">Online</span>
-              </span>
-            </div>
+            <button id="btn-perfil-foto" class="profile-trigger-btn" type="button" title="Alterar foto de perfil">
+              <div id="profile-avatar" class="profile-avatar">NK</div>
+              <div class="profile-info">
+                <span id="profile-name" class="profile-name">Usuário</span>
+                <span id="status-api" class="status-inline status-ok">
+                  <span class="status-dot"></span>
+                  <span class="status-text">Online</span>
+                </span>
+              </div>
+            </button>
             <button id="btn-logout" class="btn-logout" type="button" title="Sair da conta">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -156,60 +151,69 @@
       </header>
 
       <main class="main-scroll">
-        <!-- ================= HOME ================= -->
-        <section id="dashboard-market-view" class="market-view">
-          <div class="market-topbar">
-            <div>
-              <h2 class="market-title">Home</h2>
-              <p class="market-subtitle">Resumo pessoal da sua carteira, catálogo e notícias 24h</p>
-            </div>
-            <span class="live-badge"><span class="live-dot"></span> Online</span>
-          </div>
-
-          <!-- Resumo Pessoal Rápido (3 KPIs clicáveis) -->
-          <div class="home-summary-grid home-summary-3">
-            <button class="kpi-card home-kpi-btn" data-go-nav="carteira" type="button">
-              <div class="kpi-head"><span class="kpi-label">Patrimônio na Carteira</span></div>
-              <strong id="dash-carteira-total" class="kpi-value mono">R$ 0,00</strong>
-              <span id="dash-carteira-sub" class="kpi-sub">Carregando ativos...</span>
-            </button>
-            <button class="kpi-card home-kpi-btn" data-go-nav="carteira" type="button">
-              <div class="kpi-head"><span class="kpi-label">Alertas de Preço Teto</span></div>
-              <strong id="dash-alertas-count" class="kpi-value mono">0</strong>
-              <span id="dash-alertas-sub" class="kpi-sub">Nenhum ativo no teto</span>
-            </button>
-            <button class="kpi-card home-kpi-btn" data-go-nav="catalogo" type="button">
-              <div class="kpi-head"><span class="kpi-label">Catálogo 2027 (Estoque)</span></div>
-              <strong id="dash-catalogo-total" class="kpi-value mono">R$ 0,00</strong>
-              <span id="dash-catalogo-sub" class="kpi-sub">Carregando itens...</span>
-            </button>
-          </div>
-
-          <!-- Notícias das Últimas 24h -->
-          <aside class="market-news-panel home-news-panel">
-            <div class="market-panel-head">
-              <div>
-                <h3 class="panel-subtitle">Notícias (Últimas 24h)</h3>
-                <p class="market-subtitle">Principais manchetes do mercado financeiro de hoje</p>
+        <!-- ================= HOME EDITORIAL VISUAL (ZERO VALORES EM R$) ================= -->
+        <section id="dashboard-market-view" class="home-editorial-view">
+          <!-- Hero Cinematográfico (inspirado em Outpost / Keneric) -->
+          <div id="home-hero-banner" class="home-cinema-hero">
+            <div class="home-cinema-bg" id="home-hero-bg"></div>
+            <div class="home-cinema-overlay"></div>
+            <div class="home-cinema-content">
+              <span id="home-hero-badge" class="home-cinema-badge">DESTAQUE • JOGOS</span>
+              <h1 id="home-hero-headline" class="home-cinema-title">Olá, <span id="home-user-first">Kauã</span>.</h1>
+              <p id="home-hero-sub" class="home-cinema-sub">Carregando o principal destaque de hoje...</p>
+              <div class="home-cinema-actions">
+                <a id="home-hero-read" class="home-cta-primary hidden" href="#" target="_blank" rel="noopener noreferrer">Ler matéria →</a>
+                <button id="home-hero-forward" class="home-cta-ghost hidden" type="button">Encaminhar</button>
               </div>
-              <button id="btn-reload-news" class="btn-mini" type="button">↻ Atualizar</button>
             </div>
-            <div id="market-news-list" class="news-list news-list-home">
-              <div class="cat-empty">Carregando notícias de hoje...</div>
+          </div>
+
+          <!-- 01 / RADAR DE JOGOS (CARROSSEL HORIZONTAL COM < >) -->
+          <div class="home-ed-section">
+            <div class="home-ed-head">
+              <div>
+                <span class="home-ed-num">01 / GAMES &amp; LANÇAMENTOS</span>
+                <h2 class="home-ed-title">Em alta nos jogos.</h2>
+              </div>
+              <button id="btn-reload-news-jogos" class="home-ed-link" type="button">↻ Atualizar</button>
             </div>
-          </aside>
+            <div class="news-carousel-wrap">
+              <button class="news-carousel-arrow prev" data-carousel-target="home-news-jogos" data-dir="-1" type="button" aria-label="Anterior">‹</button>
+              <div id="home-news-jogos" class="news-carousel-track">
+                <div class="cat-empty">Carregando notícias de jogos...</div>
+              </div>
+              <button class="news-carousel-arrow next" data-carousel-target="home-news-jogos" data-dir="1" type="button" aria-label="Próximas">›</button>
+            </div>
+          </div>
+
+          <!-- 02 / RADAR DO MERCADO (CARROSSEL HORIZONTAL COM < >) -->
+          <div class="home-ed-section">
+            <div class="home-ed-head">
+              <div>
+                <span class="home-ed-num">02 / MERCADO FINANCEIRO</span>
+                <h2 class="home-ed-title">Notas do mercado.</h2>
+              </div>
+              <button id="btn-reload-news" class="home-ed-link" type="button">↻ Atualizar</button>
+            </div>
+            <div class="news-carousel-wrap">
+              <button class="news-carousel-arrow prev" data-carousel-target="market-news-list" data-dir="-1" type="button" aria-label="Anterior">‹</button>
+              <div id="market-news-list" class="news-carousel-track">
+                <div class="cat-empty">Carregando notícias do mercado...</div>
+              </div>
+              <button class="news-carousel-arrow next" data-carousel-target="market-news-list" data-dir="1" type="button" aria-label="Próximas">›</button>
+            </div>
+          </div>
         </section>
 
-        <!-- ================= MERCADO FINANCEIRO (ANTIGA AÇÕES + VISÃO DE MERCADO) ================= -->
+        <!-- ================= MERCADO FINANCEIRO (TERMINAL 2 COLUNAS) ================= -->
         <section id="acoes-view" class="market-view hidden">
           <div class="market-topbar">
             <div>
               <h2 class="market-title">Mercado Financeiro</h2>
-              <p class="market-subtitle">Cotações ao vivo, visão do mercado, índices globais e ações acompanhadas</p>
+              <p class="market-subtitle">Terminal ao vivo — índices, câmbio, cripto e seus ativos acompanhados</p>
             </div>
             <div class="acoes-actions">
               <span class="live-badge"><span class="live-dot"></span> Ao vivo</span>
-              <button id="btn-adicionar-acao" class="btn-cta-white" type="button">+ Adicionar Ação</button>
             </div>
           </div>
 
@@ -218,74 +222,95 @@
             <div id="tv-ticker-tape" class="tv-ticker-slot"></div>
           </div>
 
-          <!-- 3 Cards Nativos Bold (Dólar, Ibovespa, Bitcoin) -->
-          <div class="mini-charts-grid">
-            <button id="dash-native-dolar" class="dash-native-card" data-symbol="FX_IDC:USDBRL" type="button">
-              <div class="dash-native-top">
-                <span class="dash-native-badge">USD / BRL</span>
-                <span class="dash-native-name">Dólar Comercial</span>
+          <!-- 3 Cards Nativos Bold com ícones oficiais (Dólar, Ibovespa, Bitcoin) -->
+          <div class="mini-charts-grid mercado-kpi-strip">
+            <button id="dash-native-dolar" class="dash-native-card dash-native-with-icon" data-symbol="FX_IDC:USDBRL" type="button">
+              <div class="dash-native-left">
+                <div class="dash-native-icon dash-icon-usd" aria-hidden="true">
+                  <img src="https://flagcdn.com/w80/us.png" alt="USD" onerror="this.remove()" />
+                  <span>US</span>
+                </div>
+                <div class="dash-native-titles">
+                  <strong class="dash-native-ticker">Dólar</strong>
+                  <span class="dash-native-name">USD / BRL</span>
+                </div>
               </div>
-              <div class="dash-native-bottom">
+              <div class="dash-native-right">
                 <strong class="dash-native-price mono">—</strong>
                 <span class="dash-native-change mono">...</span>
               </div>
             </button>
-            <button id="dash-native-ibov" class="dash-native-card" data-symbol="BMFBOVESPA:IBOV" type="button">
-              <div class="dash-native-top">
-                <span class="dash-native-badge">B3 • IBOV</span>
-                <span class="dash-native-name">Ibovespa</span>
+
+            <button id="dash-native-ibov" class="dash-native-card dash-native-with-icon selected" data-symbol="BMFBOVESPA:IBOV" type="button">
+              <div class="dash-native-left">
+                <div class="dash-native-icon dash-icon-ibov" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" width="38" height="38">
+                    <circle cx="18" cy="18" r="18" fill="#0d2c54"/>
+                    <text x="18" y="23" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="13">[B]³</text>
+                  </svg>
+                </div>
+                <div class="dash-native-titles">
+                  <strong class="dash-native-ticker">Ibovespa</strong>
+                  <span class="dash-native-name">B3 • IBOV</span>
+                </div>
               </div>
-              <div class="dash-native-bottom">
+              <div class="dash-native-right">
                 <strong class="dash-native-price mono">—</strong>
                 <span class="dash-native-change mono">...</span>
               </div>
             </button>
-            <button id="dash-native-btc" class="dash-native-card" data-symbol="BINANCE:BTCUSDT" type="button">
-              <div class="dash-native-top">
-                <span class="dash-native-badge">BTC / USD</span>
-                <span class="dash-native-name">Bitcoin</span>
+
+            <button id="dash-native-btc" class="dash-native-card dash-native-with-icon" data-symbol="BINANCE:BTCUSDT" type="button">
+              <div class="dash-native-left">
+                <div class="dash-native-icon dash-icon-btc" aria-hidden="true">
+                  <img src="https://assets.coincap.io/assets/icons/btc@2x.png" alt="BTC" onerror="this.remove()" />
+                  <span>₿</span>
+                </div>
+                <div class="dash-native-titles">
+                  <strong class="dash-native-ticker">Bitcoin</strong>
+                  <span class="dash-native-name">BTC / USD</span>
+                </div>
               </div>
-              <div class="dash-native-bottom">
+              <div class="dash-native-right">
                 <strong class="dash-native-price mono">—</strong>
                 <span class="dash-native-change mono">...</span>
               </div>
             </button>
           </div>
 
-          <!-- Visão do Mercado -->
-          <div class="market-chart-panel">
-            <div class="market-panel-head">
-              <h3 class="panel-subtitle">Visão do Mercado</h3>
-              <div class="market-asset-tabs" role="tablist">
-                <button class="asset-tab active" data-symbol="FX_IDC:USDBRL" type="button">Dólar</button>
-                <button class="asset-tab" data-symbol="BMFBOVESPA:IBOV" type="button">Ibovespa</button>
-                <button class="asset-tab" data-symbol="BINANCE:BTCUSDT" type="button">Bitcoin</button>
-                <button class="asset-tab" data-symbol="BINANCE:ETHUSDT" type="button">Ethereum</button>
-                <button class="asset-tab" data-symbol="BINANCE:SOLUSDT" type="button">Solana</button>
+          <!-- Terminal 2 Colunas: Gráfico Principal (esquerda) + Watchlist Ativos Acompanhados (direita) -->
+          <div class="mercado-terminal-grid">
+            <div class="market-chart-panel mercado-main-chart-card">
+              <div class="market-panel-head">
+                <h3 class="panel-subtitle">Visão do Mercado</h3>
+                <div class="market-asset-tabs" role="tablist">
+                  <button class="asset-tab active" data-symbol="BMFBOVESPA:IBOV" type="button">Ibovespa</button>
+                  <button class="asset-tab" data-symbol="FX_IDC:USDBRL" type="button">Dólar</button>
+                  <button class="asset-tab" data-symbol="BINANCE:BTCUSDT" type="button">Bitcoin</button>
+                  <button class="asset-tab" data-symbol="BINANCE:ETHUSDT" type="button">Ethereum</button>
+                  <button class="asset-tab" data-symbol="BINANCE:SOLUSDT" type="button">Solana</button>
+                </div>
               </div>
+              <div id="tv-main-chart" class="tv-main-slot tv-clean-slot"></div>
             </div>
-            <div id="tv-main-chart" class="tv-main-slot tv-clean-slot"></div>
-          </div>
 
-          <!-- Minhas Ações Acompanhadas -->
-          <div class="mercado-section-head">
-            <h3 class="panel-subtitle">Ações Acompanhadas</h3>
-          </div>
+            <aside class="mercado-watchlist-panel">
+              <div class="mercado-watchlist-head">
+                <div>
+                  <h3 class="panel-subtitle">Ativos Acompanhados</h3>
+                  <span class="mercado-watchlist-sub">Clique em um ativo para ver no gráfico</span>
+                </div>
+                <button id="btn-adicionar-acao" class="btn-cta-white btn-watchlist-add" type="button">+ Adicionar</button>
+              </div>
 
-          <div id="acoes-empty-state" class="empty-state hidden">
-            <h2>Nenhuma ação adicionada</h2>
-            <p>Clique em <strong>+ Adicionar Ação</strong> ou escolha uma das sugestões abaixo.</p>
-            <div id="acoes-empty-suggestions" class="acoes-empty-suggestions"></div>
-          </div>
+              <div id="acoes-empty-state" class="empty-state hidden">
+                <h2>Nenhum ativo adicionado</h2>
+                <p>Clique em <strong>+ Adicionar</strong> ou escolha uma sugestão abaixo.</p>
+                <div id="acoes-empty-suggestions" class="acoes-empty-suggestions"></div>
+              </div>
 
-          <div id="acoes-mini-grid" class="acoes-mini-grid"></div>
-
-          <div id="acoes-main-panel" class="acoes-main-panel">
-            <div class="market-panel-head">
-              <h3 class="panel-subtitle">Visão Detalhada</h3>
-              <div id="acoes-asset-tabs" class="market-asset-tabs" role="tablist"></div>
-            </div>
-            <div id="tv-acoes-main-chart" class="tv-main-slot tv-clean-slot"></div>
+              <div id="acoes-mini-grid" class="acoes-mini-grid mercado-watchlist-list"></div>
+            </aside>
           </div>
 
           <!-- Mercados Globais & Commodities -->
@@ -463,63 +488,6 @@
           </div>
         </section>
 
-        <!-- ================= COMPRAS & VENDAS PESSOAIS (IDEIAS) ================= -->
-        <section id="comparador-view" class="financas-view hidden">
-          <div class="financas-topbar">
-            <div>
-              <h2 class="financas-title">Compras & Vendas Pessoais</h2>
-              <p class="financas-subtitle">Organize ideias de itens que você quer comprar e coisas que pretende vender</p>
-            </div>
-            <div class="financas-actions">
-              <button id="btn-novo-comparador" class="btn-cta-white" type="button">+ Novo Item</button>
-            </div>
-          </div>
-
-          <div class="kpi-grid">
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Quero Comprar</span></div>
-              <strong id="comp-stat-total" class="kpi-value mono">0</strong>
-              <span id="comp-stat-economia" class="kpi-sub">Total planejado: R$ 0,00</span>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Pretendo Vender</span></div>
-              <strong id="comp-stat-comprados" class="kpi-value mono">0</strong>
-              <span id="comp-stat-comprados-sub" class="kpi-sub">Potencial de venda: R$ 0,00</span>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Concluídos</span></div>
-              <strong id="comp-stat-vendidos" class="kpi-value mono positive">0</strong>
-              <span id="comp-stat-vendidos-sub" class="kpi-sub">Comprados e vendidos</span>
-            </article>
-          </div>
-
-          <div class="catalog-header">
-            <div class="catalog-left">
-              <div class="filter-tabs" role="tablist">
-                <button class="comp-tab-btn active" data-comp-filter="todos" type="button">Todos</button>
-                <button class="comp-tab-btn" data-comp-filter="QUERO_COMPRAR" type="button">Quero Comprar</button>
-                <button class="comp-tab-btn" data-comp-filter="PRETENDO_VENDER" type="button">Pretendo Vender</button>
-                <button class="comp-tab-btn" data-comp-filter="COMPRADO" type="button">Comprados</button>
-                <button class="comp-tab-btn" data-comp-filter="VENDIDO" type="button">Vendidos</button>
-              </div>
-            </div>
-            <div class="catalog-right">
-              <select id="comp-sort" class="fin-select" aria-label="Ordenar itens">
-                <option value="recentes">Mais recentes</option>
-                <option value="menor-preco">Menor preço</option>
-                <option value="maior-economia">Maior valor</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="comp-empty-state" class="empty-state hidden">
-            <h2>Nenhuma ideia cadastrada</h2>
-            <p>Clique em <strong>+ Nova Ideia</strong> para salvar itens que deseja comprar ou desapegos que pretende vender.</p>
-          </div>
-
-          <div id="comp-cards-grid" class="comp-cards-grid"></div>
-        </section>
-
         <!-- ================= CATÁLOGO CLEAN 2027 ================= -->
         <section id="dashboard-hero-section" class="finance-dashboard hidden">
           <div class="kpi-grid">
@@ -647,8 +615,72 @@
 
           <div id="admin-usuarios-list" class="admin-users-list"></div>
         </section>
+
+        <!-- ================= PERFIL & REDE SOCIAL (SEPARADO DO CHAT) ================= -->
+        <section id="perfil-view" class="financas-view hidden">
+          <div class="perfil-header-card">
+            <div class="perfil-header-left">
+              <button id="perfil-big-avatar-btn" class="perfil-big-avatar" type="button" title="Alterar foto de perfil">
+                <span>NK</span>
+              </button>
+              <div class="perfil-header-meta">
+                <h2 id="perfil-view-nome" class="financas-title" style="margin:0;">Usuário</h2>
+                <div class="perfil-counters">
+                  <span><strong id="perfil-cnt-seguindo" class="mono">0</strong> seguindo</span>
+                  <span><strong id="perfil-cnt-seguidores" class="mono">0</strong> seguidores</span>
+                </div>
+              </div>
+            </div>
+            <button id="btn-perfil-trocar-foto" class="btn-mini" type="button">Alterar foto</button>
+          </div>
+
+          <!-- Encontrar e Seguir Pessoas -->
+          <div class="financas-panel">
+            <div class="financas-panel-head">
+              <div>
+                <h3 class="panel-subtitle">Encontrar Pessoas</h3>
+                <p class="market-subtitle">Pesquise pelo nome para seguir e encaminhar notícias</p>
+              </div>
+            </div>
+            <div class="field-group" style="margin-bottom:14px;">
+              <input id="social-busca-input" class="field-input" type="text" placeholder="Buscar usuário pelo nome..." autocomplete="off" />
+            </div>
+            <div id="social-usuarios-lista" class="social-usuarios-lista"></div>
+          </div>
+        </section>
       </main>
     </div>
+
+    <!-- POPUP FLUTUANTE DE CHAT (CANTO INFERIOR DIREITO — NÃO BLOQUEIA O FUNDO!) -->
+    <aside id="floating-chat-drawer" class="floating-chat hidden" aria-label="Chat interno">
+      <div class="fchat-head">
+        <div class="fchat-head-left">
+          <button id="fchat-btn-back" class="fchat-icon-btn hidden" type="button" title="Voltar para conversas">←</button>
+          <div id="fchat-title-wrap" class="fchat-title-wrap">
+            <strong>Chat</strong>
+          </div>
+        </div>
+        <div class="fchat-head-actions">
+          <button id="fchat-btn-close" class="fchat-icon-btn" type="button" title="Fechar chat">✕</button>
+        </div>
+      </div>
+
+      <!-- Tela 1: Lista de conversas / contatos -->
+      <div id="fchat-list-view" class="fchat-body">
+        <div id="chat-contatos-lista" class="chat-contatos-lista fchat-contacts">
+          <div class="cat-empty" style="padding:20px 12px;">Siga alguém na aba <strong>Perfil</strong> para conversar.</div>
+        </div>
+      </div>
+
+      <!-- Tela 2: Conversa aberta -->
+      <div id="fchat-thread-view" class="fchat-body fchat-thread hidden">
+        <div id="chat-mensagens-lista" class="chat-mensagens-lista fchat-msgs"></div>
+        <form id="form-chat-msg" class="chat-input-bar">
+          <input id="chat-msg-input" class="field-input" type="text" placeholder="Escreva uma mensagem..." autocomplete="off" />
+          <button class="btn-modal-primary" type="submit" style="padding:8px 14px;">Enviar</button>
+        </form>
+      </div>
+    </aside>
 
     <!-- DOCK DE NAVEGAÇÃO INFERIOR GLOBAL (Desktop, Tablet e Celular) -->
     <nav class="bottom-dock" aria-label="Navegação principal">
@@ -672,18 +704,26 @@
         </svg>
         <span>Carteira</span>
       </button>
-      <button class="dock-btn" data-nav="comparador" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-        </svg>
-        <span>Compras</span>
-      </button>
       <button class="dock-btn" data-nav="catalogo" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="2" y="6" width="20" height="12" rx="4" />
           <path d="M6 12h4" /><path d="M8 10v4" />
         </svg>
         <span>Catálogo</span>
+      </button>
+      <button class="dock-btn" data-nav="perfil" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+        <span>Perfil</span>
+      </button>
+      <button id="dock-btn-chat" class="dock-btn" type="button" style="position:relative;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span>Chat</span>
+        <span id="dock-perfil-badge" class="dock-unread-badge hidden">0</span>
       </button>
       <button id="dock-nav-admin" class="dock-btn hidden" data-nav="admin" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -875,124 +915,63 @@
     </div>
   </div>
 
-  <!-- Modal: Escolher Ações -->
+  <!-- Modal: Escolher Ativos (Ações BR, Stocks EUA, Cripto) -->
   <div id="modal-acao" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-acao-title">
-    <div class="modal-card modal-wide">
+    <div class="modal-card modal-minimal modal-picker-clean">
       <div class="modal-header">
         <div>
-          <h2 id="modal-acao-title">Adicionar Ações</h2>
-          <p class="modal-subtitle">Selecione ações populares ou digite qualquer código da B3 / EUA</p>
+          <h2 id="modal-acao-title">Adicionar Ativo</h2>
+          <p class="modal-subtitle">Ações BR, Stocks EUA ou Criptomoedas</p>
         </div>
         <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-      <div class="field-group">
-        <input id="acao-busca" class="field-input" type="text" placeholder="Buscar por código ou empresa..." autocomplete="off" />
+      <div class="field-group" style="margin-bottom:10px;">
+        <input id="acao-busca" class="field-input" type="text" placeholder="Buscar código ou nome..." autocomplete="off" />
       </div>
       <div class="stock-picker-filters" role="tablist">
-        <button class="stock-cat-btn active" data-stock-cat="todas" type="button">Todas</button>
-        <button class="stock-cat-btn" data-stock-cat="B3" type="button">B3 (Brasil)</button>
-        <button class="stock-cat-btn" data-stock-cat="EUA" type="button">EUA</button>
+        <button class="stock-cat-btn active" data-stock-cat="todas" type="button">Todos</button>
+        <button class="stock-cat-btn" data-stock-cat="B3" type="button">Ações BR</button>
+        <button class="stock-cat-btn" data-stock-cat="EUA" type="button">Stocks EUA</button>
+        <button class="stock-cat-btn" data-stock-cat="CRIPTO" type="button">Cripto</button>
         <button class="stock-cat-btn" data-stock-cat="ETF" type="button">ETFs / FIIs</button>
       </div>
       <div id="stock-picker-list" class="stock-picker-list"></div>
       <form id="form-acao-custom" class="stock-custom-box">
-        <label class="field-label" for="acao-custom-ticker">Adicionar outro código manualmente</label>
+        <label class="field-label" for="acao-custom-ticker">Ou adicione manualmente</label>
         <div class="stock-custom-row">
-          <input id="acao-custom-ticker" class="field-input mono" type="text" placeholder="Ex: MGLU3, AAPL ou NYSE:KO" autocomplete="off" />
-          <select id="acao-custom-exchange" class="fin-modal-select" aria-label="Bolsa">
-            <option value="BMFBOVESPA">B3 (Brasil)</option>
-            <option value="NASDAQ">NASDAQ</option>
-            <option value="NYSE">NYSE</option>
-            <option value="AUTO">Código completo</option>
+          <input id="acao-custom-ticker" class="field-input mono" type="text" placeholder="Ex: PETR4, AAPL, BTC" autocomplete="off" />
+          <select id="acao-custom-exchange" class="field-input field-select-clean" aria-label="Tipo">
+            <option value="BMFBOVESPA">Ações BR</option>
+            <option value="NASDAQ">Stocks EUA</option>
+            <option value="BINANCE">Cripto</option>
           </select>
           <button class="btn-modal-primary" type="submit">Adicionar</button>
         </div>
       </form>
-      <div class="modal-actions">
-        <button class="btn-modal-ghost" data-close-modal type="button">Concluir</button>
-      </div>
     </div>
   </div>
 
-  <!-- Modal: Nova Ideia de Compra / Venda Pessoal (ULTRA MINIMALISTA) -->
-  <div id="modal-comparador" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-comparador-title">
+  <!-- Modal: Foto de Perfil -->
+  <div id="modal-perfil-foto" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-perfil-title">
     <div class="modal-card modal-minimal">
       <div class="modal-header">
-        <h2 id="modal-comparador-title">Nova Ideia</h2>
+        <div>
+          <h2 id="modal-perfil-title">Foto de Perfil</h2>
+          <p class="modal-subtitle">Escolha uma imagem para o seu avatar</p>
+        </div>
         <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
-      <form id="form-comparador">
-        <input type="hidden" id="comp-input-id" />
-        <input type="hidden" id="comp-input-foto-data" />
-        <input id="comp-input-foto-file" type="file" accept="image/*" class="hidden" />
-
-        <div class="comp-upload-clean">
-          <label for="comp-input-foto-file" id="comp-photo-preview" class="comp-photo-dropzone" title="Clique para enviar uma foto">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
-            </svg>
-            <span>Foto</span>
-          </label>
-          <div class="comp-upload-actions">
-            <label for="comp-input-foto-file" class="btn-upload-modern">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              <span>Escolher imagem</span>
-            </label>
-            <input id="comp-input-foto-url" class="field-input" type="url" placeholder="Ou cole URL da foto" />
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label" for="comp-input-nome">Item</label>
-          <input id="comp-input-nome" class="field-input" type="text" placeholder="Ex: Monitor Ultrawide" required />
-        </div>
-
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="comp-input-status">Status</label>
-            <select id="comp-input-status" class="field-input fin-modal-select">
-              <option value="QUERO_COMPRAR">Quero Comprar</option>
-              <option value="PRETENDO_VENDER">Pretendo Vender</option>
-              <option value="COMPRADO">Já Comprado</option>
-              <option value="VENDIDO">Já Vendido</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="comp-input-categoria">Categoria</label>
-            <select id="comp-input-categoria" class="field-input fin-modal-select">
-              <option value="Eletrônicos">Eletrônicos</option>
-              <option value="Casa">Casa</option>
-              <option value="Setup / Tech">Setup / Tech</option>
-              <option value="Vestuário">Vestuário</option>
-              <option value="Veículos">Veículos</option>
-              <option value="Lazer">Lazer</option>
-              <option value="Outros">Outros</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="comp-input-preco-enc">Valor (R$)</label>
-            <input id="comp-input-preco-enc" class="field-input mono" type="number" step="0.01" min="0" placeholder="0,00" required />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="comp-input-preco-ref">Referência (R$)</label>
-            <input id="comp-input-preco-ref" class="field-input mono" type="number" step="0.01" min="0" placeholder="Opcional" />
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
-          <button class="btn-modal-primary" type="submit">Salvar</button>
-        </div>
-      </form>
+      <input id="perfil-foto-file" type="file" accept="image/*" class="hidden" />
+      <div class="perfil-foto-body">
+        <label for="perfil-foto-file" id="perfil-foto-preview" class="perfil-foto-circle" title="Clique para escolher foto">
+          <span>NK</span>
+        </label>
+        <label for="perfil-foto-file" class="btn-mini" style="cursor:pointer;">Escolher imagem</label>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-perfil-foto-remover" class="btn-modal-ghost" type="button">Remover foto</button>
+        <button id="btn-perfil-foto-salvar" class="btn-modal-primary" type="button">Salvar</button>
+      </div>
     </div>
   </div>
 
@@ -1039,30 +1018,6 @@
     </div>
   </div>
 
-  <!-- Modal: Contrato da API (Admin) -->
-  <div id="modal-api" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-api-title">
-    <div class="modal-card modal-wide">
-      <div class="modal-header">
-        <div>
-          <h2 id="modal-api-title">API REST — Nexus K</h2>
-          <p class="modal-subtitle">Endpoints principais da plataforma</p>
-        </div>
-        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
-      </div>
-      <div class="endpoint-list">
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/carteira</code><span class="endpoint-desc">Carteira + cotações ao vivo</span></div>
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/financas</code><span class="endpoint-desc">Lançamentos e parcelamentos</span></div>
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/rotinas</code><span class="endpoint-desc">Rotinas e disparo automático</span></div>
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/comparador</code><span class="endpoint-desc">Ideias de compras e vendas</span></div>
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/jogos</code><span class="endpoint-desc">Catálogo 2027</span></div>
-        <div class="endpoint-item"><span class="method method-get">GET</span><code>/api/admin/usuarios</code><span class="endpoint-desc">Gestão de usuários (Admin)</span></div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn-modal-primary" data-close-modal type="button">Fechar</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal: Editar Meta Patrimonial -->
   <div id="modal-meta-patrimonio" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-meta-title">
     <div class="modal-card modal-minimal">
@@ -1080,6 +1035,27 @@
           <button class="btn-modal-primary" type="submit">Salvar Meta</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Encaminhar Notícia para Usuário -->
+  <div id="modal-encaminhar" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-enc-title">
+    <div class="modal-card modal-minimal">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-enc-title">Encaminhar Notícia</h2>
+          <p class="modal-subtitle">Escolha quem vai receber esta matéria no chat</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div id="enc-noticia-preview" class="enc-noticia-preview"></div>
+      <div class="field-group">
+        <input id="enc-busca-usuario" class="field-input" type="text" placeholder="Buscar pessoa pelo nome..." autocomplete="off" />
+      </div>
+      <div id="enc-usuarios-lista" class="enc-usuarios-lista"></div>
+      <div class="field-group" style="margin-top:10px;">
+        <input id="enc-comentario" class="field-input" type="text" placeholder="Adicionar comentário (opcional)..." autocomplete="off" />
+      </div>
     </div>
   </div>
 
@@ -1113,6 +1089,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=33"></script>
+  <script src="/app.js?v=41"></script>
 </body>
 </html>

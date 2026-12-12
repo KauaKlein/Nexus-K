@@ -15,25 +15,30 @@ const MODULOS_SISTEMA = [
   { key: "dashboard", label: "Home" },
   { key: "acoes", label: "Mercado Financeiro" },
   { key: "carteira", label: "Carteira" },
-  { key: "comparador", label: "Compras" },
   { key: "catalogo", label: "Catálogo" },
 ];
 
 const METODOLOGIA_CARTEIRA = [
-  { key: "ACOES_BR", label: "Ações BR", metaPct: 50, cor: "#34d399" },
-  { key: "TESOURO_CDI", label: "Tesouro / CDI", metaPct: 25, cor: "#38bdf8" },
-  { key: "STOCKS_EUA", label: "Stocks EUA", metaPct: 15, cor: "#a78bfa" },
-  { key: "CRIPTO", label: "Cripto", metaPct: 8, cor: "#f5b942" },
-  { key: "FIIS", label: "FIIs", metaPct: 2, cor: "#fb923c" },
+  { key: "ACOES_BR", label: "Ações BR", metaPct: 50, cor: "#4A7C59" },
+  { key: "TESOURO_CDI", label: "Tesouro / CDI", metaPct: 25, cor: "#4B6B8A" },
+  { key: "STOCKS_EUA", label: "Stocks EUA", metaPct: 15, cor: "#7C6F9F" },
+  { key: "CRIPTO", label: "Cripto", metaPct: 8, cor: "#B5945B" },
+  { key: "FIIS", label: "FIIs", metaPct: 2, cor: "#8A94A6" },
 ];
 
-const DONUT_PALETTE = ["#34d399", "#38bdf8", "#a78bfa", "#f5b942", "#f87171", "#9ca3af", "#fb923c", "#2dd4bf"];
+const DONUT_PALETTE = ["#4A7C59", "#4B6B8A", "#7C6F9F", "#B5945B", "#8A94A6", "#64748B", "#78716C", "#526D82"];
 
 const state = {
   usuario: null,
   authMode: "login",
   mercadoInicializado: false,
-  chartSymbol: "FX_IDC:USDBRL",
+  chartSymbol: "BMFBOVESPA:IBOV",
+  newsCategoria: "jogos",
+  perfilTab: "conversas",
+  chatContatoAtivo: null,
+  socialUsuarios: [],
+  socialConversas: [],
+  noticiaEncaminhar: null,
   acoes: [],
   acaoAtivaSymbol: null,
   stockPickerCat: "todas",
@@ -77,6 +82,36 @@ const els = {
   formAuth: document.getElementById("form-auth"),
   profileAvatar: document.getElementById("profile-avatar"),
   profileName: document.getElementById("profile-name"),
+  btnPerfilFoto: document.getElementById("btn-perfil-foto"),
+  modalPerfilFoto: document.getElementById("modal-perfil-foto"),
+  perfilFotoFile: document.getElementById("perfil-foto-file"),
+  perfilFotoPreview: document.getElementById("perfil-foto-preview"),
+  btnPerfilFotoRemover: document.getElementById("btn-perfil-foto-remover"),
+  btnPerfilFotoSalvar: document.getElementById("btn-perfil-foto-salvar"),
+  homeUserFirst: document.getElementById("home-user-first"),
+  homeFeaturedGames: document.getElementById("home-featured-games"),
+  // Perfil & Social
+  perfilView: document.getElementById("perfil-view"),
+  perfilBigAvatarBtn: document.getElementById("perfil-big-avatar-btn"),
+  perfilViewNome: document.getElementById("perfil-view-nome"),
+  perfilCntSeguindo: document.getElementById("perfil-cnt-seguindo"),
+  perfilCntSeguidores: document.getElementById("perfil-cnt-seguidores"),
+  perfilChatPanel: document.getElementById("perfil-chat-panel"),
+  perfilPessoasPanel: document.getElementById("perfil-pessoas-panel"),
+  btnChatNovaPessoa: document.getElementById("btn-chat-nova-pessoa"),
+  chatContatosLista: document.getElementById("chat-contatos-lista"),
+  chatActiveHead: document.getElementById("chat-active-head"),
+  chatMensagensLista: document.getElementById("chat-mensagens-lista"),
+  formChatMsg: document.getElementById("form-chat-msg"),
+  chatMsgInput: document.getElementById("chat-msg-input"),
+  socialBuscaInput: document.getElementById("social-busca-input"),
+  socialUsuariosLista: document.getElementById("social-usuarios-lista"),
+  dockPerfilBadge: document.getElementById("dock-perfil-badge"),
+  modalEncaminhar: document.getElementById("modal-encaminhar"),
+  encNoticiaPreview: document.getElementById("enc-noticia-preview"),
+  encBuscaUsuario: document.getElementById("enc-busca-usuario"),
+  encUsuariosLista: document.getElementById("enc-usuarios-lista"),
+  encComentario: document.getElementById("enc-comentario"),
   btnLogout: document.getElementById("btn-logout"),
   btnPrivacyToggle: document.getElementById("btn-privacy-toggle"),
   iconEyeOpen: document.getElementById("icon-eye-open"),
@@ -438,6 +473,7 @@ function renderSvgDonut(container, segments, centerTop, centerBottom) {
 // ================= PERMISSÕES & NAVEGAÇÃO (DOCK INFERIOR) =================
 function temPermissao(nav) {
   if (!state.usuario) return false;
+  if (nav === "perfil") return true;
   if (nav === "admin") return Boolean(state.usuario.admin);
   if (state.usuario.admin) return true;
   const perms = Array.isArray(state.usuario.permissoes) ? state.usuario.permissoes : ["dashboard"];
@@ -456,12 +492,12 @@ function aplicarPermissoesUI(user) {
     const nav = btn.dataset.nav;
     if (nav === "admin") {
       btn.classList.toggle("hidden", !isAdmin);
+    } else if (nav === "perfil") {
+      btn.classList.remove("hidden");
     } else {
       btn.classList.toggle("hidden", !perms.includes(nav));
     }
   });
-
-  if (els.btnApiInfo) els.btnApiInfo.classList.toggle("hidden", !isAdmin);
 }
 
 function aplicarNavegacao(nav) {
@@ -481,24 +517,15 @@ function aplicarNavegacao(nav) {
   els.carteiraView.classList.toggle("hidden", destino !== "carteira");
   if (els.financasView) els.financasView.classList.toggle("hidden", true);
   if (els.rotinasView) els.rotinasView.classList.toggle("hidden", true);
-  els.comparadorView.classList.toggle("hidden", destino !== "comparador");
+  if (els.comparadorView) els.comparadorView.classList.toggle("hidden", true);
+  if (els.perfilView) els.perfilView.classList.toggle("hidden", destino !== "perfil");
   els.heroSection.classList.toggle("hidden", destino !== "catalogo");
   els.catalogSection.classList.toggle("hidden", destino !== "catalogo");
   els.adminView.classList.toggle("hidden", destino !== "admin");
   els.btnNovoJogo.classList.toggle("hidden", destino !== "catalogo");
 
-  const placeholders = {
-    dashboard: "Buscar no painel...",
-    acoes: "Filtrar ações acompanhadas...",
-    carteira: "Buscar ativos por ticker ou nome...",
-    comparador: "Buscar ideias de compra ou venda...",
-    catalogo: "Buscar itens ou lote...",
-    admin: "Buscar usuários...",
-  };
-  els.inputBusca.placeholder = placeholders[destino] || "Buscar...";
-
   if (destino === "dashboard") {
-    carregarNoticiasMercado();
+    carregarNoticiasMercado(state.newsCategoria);
     atualizarResumoDashboard();
   } else if (destino === "acoes") {
     initMercadoWidgets();
@@ -506,12 +533,12 @@ function aplicarNavegacao(nav) {
   } else if (destino === "carteira") {
     renderCarteira();
     carregarCarteira(true);
-  } else if (destino === "comparador") {
-    renderComparador();
-    carregarComparador();
   } else if (destino === "catalogo") {
     renderTudoCatalogo();
     carregarItens();
+  } else if (destino === "perfil") {
+    carregarPerfilSocial();
+    carregarUsuariosSocial(els.socialBuscaInput ? els.socialBuscaInput.value : "");
   } else if (destino === "admin") {
     carregarAdminUsuarios();
   }
@@ -769,12 +796,57 @@ function atualizarResumoDashboard() {
     els.dashCatalogoTotal.textContent = formatarMoeda(totalEstoque);
     els.dashCatalogoSub.textContent = `${estoque.length} ${estoque.length === 1 ? "item" : "itens"} em estoque`;
   }
+
+  renderHomeFeaturedGames();
+}
+
+function renderHomeFeaturedGames() {
+  if (!els.homeFeaturedGames) return;
+  const estoque = (state.itens || []).filter((i) => !i.status);
+  if (!estoque.length) {
+    els.homeFeaturedGames.innerHTML = `<div class="cat-empty" style="grid-column:1/-1;">Nenhum jogo em estoque no Catálogo 2027 ainda.</div>`;
+    return;
+  }
+  const destaque = [...estoque]
+    .sort((a, b) => (Number(b.valorPago) || 0) - (Number(a.valorPago) || 0))
+    .slice(0, 4);
+
+  els.homeFeaturedGames.innerHTML = destaque
+    .map((item) => {
+      const capa = item.img ? resolverCapa(item.img) : null;
+      const inicial = String(item.nome || "J").trim().slice(0, 2).toUpperCase();
+      return `
+        <button class="home-game-card" data-go-nav="catalogo" type="button">
+          <div class="home-game-art">
+            ${capa ? `<img src="${escapeHtml(capa.src)}" alt="" loading="lazy" onerror="this.remove()" />` : `<span class="home-game-monogram">${escapeHtml(inicial)}</span>`}
+          </div>
+          <div class="home-game-meta">
+            <span class="home-game-tag">EM ESTOQUE</span>
+            <strong class="home-game-title">${escapeHtml(item.nome)}</strong>
+            <div class="home-game-foot">
+              <span class="mono home-game-price kpi-value">${formatarMoeda(item.valorPago)}</span>
+              <span class="home-game-go">Ver →</span>
+            </div>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+
+  els.homeFeaturedGames.querySelectorAll("[data-go-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => aplicarNavegacao(btn.dataset.goNav));
+  });
 }
 
 // ================= CARTEIRA DE INVESTIMENTOS (/api/carteira) =================
+function criarSvgDataUri(svg) {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 function resolverLogoTicker(ativo) {
   if (ativo.logoUrl && ativo.logoUrl.trim()) return ativo.logoUrl.trim();
   const clean = String(ativo.ticker || "").trim().toUpperCase().replace(/^.*:/, "").replace(".SA", "");
+  const nomeUp = String(ativo.nome || "").toUpperCase();
   if (ativo.categoria === "ACOES_BR" || ativo.categoria === "FIIS") {
     return `https://icons.brapi.dev/icons/${clean}.svg`;
   }
@@ -784,6 +856,21 @@ function resolverLogoTicker(ativo) {
   if (ativo.categoria === "CRIPTO") {
     const sym = clean.replace("USDT", "").replace("USD", "").toLowerCase();
     return `https://assets.coincap.io/assets/icons/${sym}@2x.png`;
+  }
+  if (ativo.categoria === "TESOURO_CDI") {
+    if (clean.includes("CAIXINHA") || nomeUp.includes("NUBANK") || nomeUp.includes("NUCEL")) {
+      return criarSvgDataUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#820AD1"/><text x="32" y="42" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans, Arial, sans-serif" font-weight="800" font-size="28" letter-spacing="-1">nu</text></svg>`
+      );
+    }
+    if (clean.includes("TESOURO") || clean.includes("SELIC") || nomeUp.includes("TESOURO") || nomeUp.includes("SELIC")) {
+      return criarSvgDataUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#13294B"/><path d="M32 13L48 20V33C48 43 41 50 32 53C23 50 16 43 16 33V20L32 13Z" fill="none" stroke="#D4AF37" stroke-width="3"/><text x="32" y="38" text-anchor="middle" fill="#F4F5F7" font-family="Plus Jakarta Sans, Arial, sans-serif" font-weight="800" font-size="15">TD</text></svg>`
+      );
+    }
+    return criarSvgDataUri(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#2A3B4C"/><text x="32" y="38" text-anchor="middle" fill="#CBD5E1" font-family="Plus Jakarta Sans, Arial, sans-serif" font-weight="800" font-size="16">RF</text></svg>`
+    );
   }
   return "";
 }
@@ -926,21 +1013,26 @@ function renderCarteira() {
     const iniciais = String(a.ticker || "AT").slice(0, 4);
 
     const card = document.createElement("article");
-    card.className = `ativo-card${bateuMeta ? " meta-atingida" : ""}`;
+    card.className = `ativo-card ativo-card-pro${bateuMeta ? " meta-atingida" : ""}`;
+    const posClass = lucroAtivo >= 0 ? "positive" : "negative";
+    const sinalPct = varPct >= 0 ? "+" : "";
+    const sinalVal = lucroAtivo >= 0 ? "+" : "";
     card.innerHTML = `
-      <div class="ativo-card-head">
-        <div class="ativo-logo">
-          ${logo ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(a.ticker)}" onerror="this.remove();" />` : ""}
-          <span>${escapeHtml(iniciais)}</span>
-        </div>
-        <div style="min-width:0;flex:1;">
-          <div style="display:flex;align-items:center;gap:6px;">
-            <strong class="mono">${escapeHtml(a.ticker)}</strong>
-            <span class="rotina-template-badge">${escapeHtml(catLabels[a.categoria] || a.categoria)}</span>
+      <div class="ativo-pro-head">
+        <div class="ativo-pro-id">
+          <div class="ativo-logo ativo-pro-logo">
+            ${logo ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(a.ticker)}" onerror="this.remove();" />` : ""}
+            <span>${escapeHtml(iniciais)}</span>
           </div>
-          <span class="rotina-card-sub" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.nome || a.ticker)}</span>
+          <div class="ativo-pro-titles">
+            <strong class="ativo-pro-ticker mono">${escapeHtml(a.ticker)}</strong>
+            <span class="ativo-pro-name">${escapeHtml(a.nome || a.ticker)}</span>
+          </div>
         </div>
-        <strong class="mono ativo-total-val">${formatarMoeda(totalAtivo)}</strong>
+        <div class="ativo-pro-value-col">
+          <strong class="ativo-pro-total mono ativo-total-val">${formatarMoeda(totalAtivo)}</strong>
+          <span class="ativo-pro-pill mono ${posClass}">${sinalPct}${varPct.toFixed(1)}%</span>
+        </div>
       </div>
 
       ${bateuMeta ? `
@@ -950,24 +1042,24 @@ function renderCarteira() {
         </div>
       ` : ""}
 
-      <div class="ativo-metrics-grid">
-        <div class="ativo-metric">
+      <div class="ativo-pro-metrics">
+        <div class="ativo-pro-metric">
           <span>Preço Médio</span>
           <strong class="mono ativo-metric-val">${formatarMoeda(pm)}</strong>
         </div>
-        <div class="ativo-metric">
-          <span>Atual ${a.cotacaoAoVivo ? "(ao vivo)" : ""}</span>
+        <div class="ativo-pro-metric">
+          <span>${a.cotacaoAoVivo ? '<i class="live-mini-dot"></i>Cotação' : "Valor Atual"}</span>
           <strong class="mono ativo-metric-val">${formatarMoeda(atual)}</strong>
         </div>
-        <div class="ativo-metric">
-          <span>Resultado</span>
-          <strong class="mono ${lucroAtivo >= 0 ? "positive" : "negative"}">${varPct >= 0 ? "+" : ""}${varPct.toFixed(1)}%</strong>
+        <div class="ativo-pro-metric">
+          <span>Qtd</span>
+          <strong class="mono">${formatarQtd(qtd)}</strong>
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);">
-        <span>Qtd: <strong class="mono" style="color:var(--text);">${formatarQtd(qtd)}</strong></span>
-        <span class="mono ativo-lucro-val ${lucroAtivo >= 0 ? "positive" : "negative"}">${lucroAtivo >= 0 ? "+" : ""}${formatarMoeda(lucroAtivo)}</span>
+      <div class="ativo-pro-pnl-row">
+        <span class="ativo-pro-pnl-label">Resultado</span>
+        <strong class="mono ativo-lucro-val ${posClass}">${sinalVal}${formatarMoeda(lucroAtivo)}</strong>
       </div>
 
       ${temTeto ? `
@@ -982,11 +1074,29 @@ function renderCarteira() {
         </div>
       ` : ""}
 
-      <div class="game-card-footer">
-        <button class="btn-mini btn-ativo-aporte" type="button">+ Aporte (PM)</button>
-        <div class="card-actions">
-          <button class="btn-mini btn-ativo-edit" type="button">Editar</button>
-          <button class="btn-mini danger btn-ativo-del" type="button">✕</button>
+      <div class="ativo-pro-footer">
+        <button class="ativo-btn-launch btn-ativo-aporte" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Lançamento</span>
+        </button>
+        <div class="ativo-pro-icon-actions">
+          <button class="ativo-icon-btn btn-ativo-edit" type="button" title="Editar ativo" aria-label="Editar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
+          <button class="ativo-icon-btn danger btn-ativo-del" type="button" title="Remover ativo" aria-label="Remover">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+            </svg>
+          </button>
         </div>
       </div>
     `;
@@ -1868,7 +1978,7 @@ async function excluirAtivo(ativo) {
 function formatarDataBr(isoDate) {
   if (!isoDate) return "—";
   const partes = String(isoDate).split("-");
-  if (partes.length === 3) return ${partes[2]}//;
+  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
   return String(isoDate);
 }
 // ================= MERCADO & GRÁFICOS LIMPOS (TradingView) =================
@@ -1969,7 +2079,7 @@ function mountCleanOverviewChart(container, symbol, label) {
     container,
     "https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js",
     {
-      symbols: [[label || symbol, `${symbol}|1M`]],
+      symbols: [[label || symbol, `${symbol}|1W`]],
       chartOnly: false,
       width: "100%",
       height: "100%",
@@ -2142,14 +2252,23 @@ function initMercadoWidgets() {
   }
 }
 
-function renderMainChart(symbol) {
+function renderMainChart(symbol, customLabel) {
   state.chartSymbol = symbol;
-  let label = symbol;
+  state.acaoAtivaSymbol = symbol;
+  let label = customLabel || symbol;
   document.querySelectorAll("#acoes-view .asset-tab").forEach((b) => {
     const active = b.dataset.symbol === symbol;
     b.classList.toggle("active", active);
-    if (active) label = b.textContent;
+    if (active && !customLabel) label = b.textContent;
   });
+  [els.dashNativeDolar, els.dashNativeIbov, els.dashNativeBtc].forEach((c) => {
+    if (c) c.classList.toggle("selected", c.dataset.symbol === symbol);
+  });
+  if (els.acoesMiniGrid) {
+    els.acoesMiniGrid.querySelectorAll(".acoes-quote-card").forEach((c) => {
+      c.classList.toggle("selected", c.dataset.symbol === symbol);
+    });
+  }
   mountCleanOverviewChart(els.tvMainChart, symbol, label);
 }
 
@@ -2160,41 +2279,125 @@ function formatarDataNoticia(pubDate) {
   return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-function renderNoticiasMercadoList(noticias) {
+function criarCardNoticiaEditorial(n, isJogos) {
+  const fallbackGrad = isJogos
+    ? "linear-gradient(135deg, #1d2233 0%, #12151e 100%)"
+    : "linear-gradient(135deg, #182722 0%, #11151a 100%)";
+  const card = document.createElement("article");
+  card.className = "home-news-card";
+  card.innerHTML = `
+    <a class="home-news-cover" href="${escapeHtml(n.link || "#")}" target="_blank" rel="noopener noreferrer" style="background:${fallbackGrad};">
+      ${n.imagem ? `<img src="${escapeHtml(n.imagem)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+      <span class="home-news-cat-tag">${escapeHtml(n.fonte || (isJogos ? "JOGOS" : "MERCADO"))}</span>
+    </a>
+    <div class="home-news-body">
+      <div class="home-news-meta">
+        <span>${isJogos ? "JOGOS" : "MERCADO"}</span>
+        <span>${formatarDataNoticia(n.data)}</span>
+      </div>
+      <a class="home-news-title" href="${escapeHtml(n.link || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.titulo)}</a>
+      <div class="home-news-actions">
+        <a class="home-news-read" href="${escapeHtml(n.link || "#")}" target="_blank" rel="noopener noreferrer">Ler matéria →</a>
+        <button class="home-news-forward" type="button" title="Encaminhar notícia">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+          <span>Encaminhar</span>
+        </button>
+      </div>
+    </div>
+  `;
+  card.querySelector(".home-news-forward").addEventListener("click", () => abrirModalEncaminhar(n));
+  return card;
+}
+
+let heroNoticiaAtual = null;
+function renderHeroNoticia(n) {
+  const bg = document.getElementById("home-hero-bg");
+  const badge = document.getElementById("home-hero-badge");
+  const title = document.getElementById("home-hero-headline");
+  const sub = document.getElementById("home-hero-sub");
+  const readBtn = document.getElementById("home-hero-read");
+  const fwdBtn = document.getElementById("home-hero-forward");
+  if (!n || !title) return;
+  heroNoticiaAtual = n;
+  if (bg && n.imagem) {
+    bg.style.backgroundImage = `url("${n.imagem.replace(/"/g, "")}")`;
+  }
+  if (badge) badge.textContent = `DESTAQUE • ${(n.fonte || "JOGOS").toUpperCase()}`;
+  title.textContent = n.titulo || "Destaques de hoje";
+  if (sub) sub.textContent = `${n.fonte || "Radar"} • ${formatarDataNoticia(n.data)}`;
+  if (readBtn) {
+    readBtn.href = n.link || "#";
+    readBtn.classList.remove("hidden");
+  }
+  if (fwdBtn) {
+    fwdBtn.classList.remove("hidden");
+    fwdBtn.onclick = () => abrirModalEncaminhar(heroNoticiaAtual);
+  }
+}
+
+function renderNoticiasJogosHome(noticias) {
+  const grid = document.getElementById("home-news-jogos");
+  if (!grid) return;
   if (!Array.isArray(noticias) || noticias.length === 0) {
-    els.marketNewsList.innerHTML = `<div class="cat-empty">Nenhuma notícia das últimas 24h encontrada.</div>`;
+    grid.innerHTML = `<div class="cat-empty">Nenhuma notícia de jogos encontrada agora.</div>`;
+    return;
+  }
+  renderHeroNoticia(noticias[0]);
+  grid.innerHTML = "";
+  noticias.slice(1, 15).forEach((n) => grid.appendChild(criarCardNoticiaEditorial(n, true)));
+}
+
+function renderNoticiasMercadoList(noticias) {
+  if (!els.marketNewsList) return;
+  if (!Array.isArray(noticias) || noticias.length === 0) {
+    els.marketNewsList.innerHTML = `<div class="cat-empty">Nenhuma notícia do mercado encontrada agora.</div>`;
     return;
   }
   els.marketNewsList.innerHTML = "";
-  noticias.slice(0, 6).forEach((n) => {
-    const a = document.createElement("a");
-    a.className = "news-card";
-    a.href = n.link || "#";
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.innerHTML = `
-      <span class="news-title">${escapeHtml(n.titulo)}</span>
-      <div class="news-meta">
-        <span class="news-source">${escapeHtml(n.fonte)}</span>
-        <span>${formatarDataNoticia(n.data)}</span>
-      </div>
-    `;
-    els.marketNewsList.appendChild(a);
-  });
+  noticias.slice(0, 15).forEach((n) => els.marketNewsList.appendChild(criarCardNoticiaEditorial(n, false)));
 }
 
-async function carregarNoticiasMercado() {
-  const cached = lerCache("noticias_24h");
-  if (Array.isArray(cached) && cached.length > 0) renderNoticiasMercadoList(cached);
+async function carregarNoticiasPorCategoria(cat) {
+  const cacheKey = `noticias_v3_${cat}`;
+  const cached = lerCache(cacheKey);
+  if (Array.isArray(cached) && cached.length > 0) {
+    if (cat === "jogos") renderNoticiasJogosHome(cached);
+    else renderNoticiasMercadoList(cached);
+  }
   try {
-    const noticias = await apiRequest(API_MERCADO_NOTICIAS);
-    if (Array.isArray(noticias)) {
-      salvarCache("noticias_24h", noticias.slice(0, 6));
-      renderNoticiasMercadoList(noticias.slice(0, 6));
+    const noticias = await apiRequest(`${API_MERCADO_NOTICIAS}?categoria=${encodeURIComponent(cat)}`);
+    if (Array.isArray(noticias) && noticias.length > 0) {
+      salvarCache(cacheKey, noticias.slice(0, 15));
+      if (cat === "jogos") renderNoticiasJogosHome(noticias.slice(0, 15));
+      else renderNoticiasMercadoList(noticias.slice(0, 15));
     }
   } catch {
-    if (!cached) els.marketNewsList.innerHTML = `<div class="cat-empty">Não foi possível carregar as notícias agora.</div>`;
   }
+}
+
+document.querySelectorAll(".news-carousel-arrow").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const track = document.getElementById(btn.dataset.carouselTarget);
+    if (!track) return;
+    const dir = Number(btn.dataset.dir) || 1;
+    const step = Math.max(260, Math.round(track.clientWidth * 0.78));
+    track.scrollBy({ left: dir * step, behavior: "smooth" });
+  });
+});
+
+// Atualiza notícias automaticamente a cada 1 hora
+setInterval(() => {
+  if (state.usuario) carregarNoticiasMercado();
+}, 60 * 60 * 1000);
+
+async function carregarNoticiasMercado() {
+  await Promise.all([
+    carregarNoticiasPorCategoria("jogos"),
+    carregarNoticiasPorCategoria("mercado"),
+  ]);
 }
 
 document.querySelectorAll("#acoes-view .asset-tab").forEach((btn) => {
@@ -2205,7 +2408,9 @@ document.querySelectorAll("[data-go-nav]").forEach((btn) => {
     if (btn.dataset.goNav) aplicarNavegacao(btn.dataset.goNav);
   });
 });
-els.btnReloadNews.addEventListener("click", carregarNoticiasMercado);
+const btnReloadJogos = document.getElementById("btn-reload-news-jogos");
+if (btnReloadJogos) btnReloadJogos.addEventListener("click", () => carregarNoticiasPorCategoria("jogos"));
+if (els.btnReloadNews) els.btnReloadNews.addEventListener("click", () => carregarNoticiasPorCategoria("mercado"));
 
 // ================= MINHAS AÇÕES =================
 const CATALOGO_ACOES = [
@@ -2228,6 +2433,11 @@ const CATALOGO_ACOES = [
   { symbol: "NASDAQ:AMZN", ticker: "AMZN", nome: "Amazon.com Inc.", categoria: "EUA" },
   { symbol: "NASDAQ:TSLA", ticker: "TSLA", nome: "Tesla Inc.", categoria: "EUA" },
   { symbol: "NASDAQ:META", ticker: "META", nome: "Meta Platforms", categoria: "EUA" },
+  { symbol: "BINANCE:BTCUSDT", ticker: "BTC", nome: "Bitcoin", categoria: "CRIPTO" },
+  { symbol: "BINANCE:ETHUSDT", ticker: "ETH", nome: "Ethereum", categoria: "CRIPTO" },
+  { symbol: "BINANCE:SOLUSDT", ticker: "SOL", nome: "Solana", categoria: "CRIPTO" },
+  { symbol: "BINANCE:BNBUSDT", ticker: "BNB", nome: "BNB", categoria: "CRIPTO" },
+  { symbol: "BINANCE:XRPUSDT", ticker: "XRP", nome: "XRP", categoria: "CRIPTO" },
   { symbol: "BMFBOVESPA:BOVA11", ticker: "BOVA11", nome: "ETF Ibovespa", categoria: "ETF" },
   { symbol: "BMFBOVESPA:IVVB11", ticker: "IVVB11", nome: "ETF S&P 500", categoria: "ETF" },
   { symbol: "BMFBOVESPA:MXRF11", ticker: "MXRF11", nome: "Maxi Renda FII", categoria: "ETF" },
@@ -2288,28 +2498,26 @@ function removerAcao(symbol) {
 function renderAcoesView(force = false) {
   if (state.acoesInicializado && !force) return;
   const tem = state.acoes.length > 0;
-  els.acoesEmptyState.classList.toggle("hidden", tem);
-  els.acoesMiniGrid.classList.toggle("hidden", !tem);
-  els.acoesMainPanel.classList.toggle("hidden", !tem);
+  if (els.acoesEmptyState) els.acoesEmptyState.classList.toggle("hidden", tem);
+  if (els.acoesMiniGrid) els.acoesMiniGrid.classList.toggle("hidden", !tem);
 
   if (!tem) {
     state.acoesInicializado = false;
-    els.acoesEmptySuggestions.innerHTML = "";
-    CATALOGO_ACOES.slice(0, 6).forEach((s) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "stock-chip-btn";
-      btn.textContent = `+ ${s.ticker}`;
-      btn.addEventListener("click", () => adicionarAcao(s));
-      els.acoesEmptySuggestions.appendChild(btn);
-    });
+    if (els.acoesEmptySuggestions) {
+      els.acoesEmptySuggestions.innerHTML = "";
+      CATALOGO_ACOES.slice(0, 6).forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "stock-chip-btn";
+        btn.textContent = `+ ${s.ticker}`;
+        btn.addEventListener("click", () => adicionarAcao(s));
+        els.acoesEmptySuggestions.appendChild(btn);
+      });
+    }
     return;
   }
   state.acoesInicializado = true;
-  if (!state.acaoAtivaSymbol) state.acaoAtivaSymbol = state.acoes[0].symbol;
   renderAcoesMiniGrid();
-  renderAcoesTabs();
-  renderAcoesMainChart(state.acaoAtivaSymbol);
 }
 
 const acoesCotacoesCache = {};
@@ -2435,11 +2643,8 @@ function renderAcoesTabs() {
 
 function renderAcoesMainChart(symbol) {
   if (!symbol) return;
-  state.acaoAtivaSymbol = symbol;
   const acao = state.acoes.find((a) => a.symbol === symbol);
-  els.acoesAssetTabs.querySelectorAll(".asset-tab").forEach((b) => b.classList.toggle("active", b.dataset.symbol === symbol));
-  els.acoesMiniGrid.querySelectorAll(".acoes-quote-card").forEach((c) => c.classList.toggle("selected", c.dataset.symbol === symbol));
-  mountCleanOverviewChart(els.tvAcoesMainChart, symbol, acao ? `${acao.ticker} — ${acao.nome}` : symbol);
+  renderMainChart(symbol, acao ? `${acao.ticker} — ${acao.nome}` : symbol);
 }
 
 function renderStockPicker() {
@@ -2489,232 +2694,24 @@ els.formAcaoCustom.addEventListener("submit", (e) => {
   const ex = els.acaoCustomExchange.value;
   let symbol = raw;
   let ticker = raw;
-  if (raw.includes(":")) { ticker = raw.split(":")[1] || raw; }
-  else if (ex === "AUTO") { symbol = /^[A-Z]{4}\d{1,2}[A-Z]?$/.test(raw) ? `BMFBOVESPA:${raw}` : `NASDAQ:${raw}`; }
-  else { symbol = `${ex}:${raw}`; }
-  adicionarAcao({ symbol, ticker, nome: symbol.split(":")[0], categoria: "Personalizada" });
-  els.acaoCustomTicker.value = "";
-});
-
-// ================= COMPRAS & VENDAS PESSOAIS (/api/comparador) =================
-async function carregarComparador() {
-  try {
-    const dados = await apiRequest(API_COMPARADOR);
-    state.comparador = Array.isArray(dados) ? dados : [];
-  } catch {
-    state.comparador = [];
-  }
-  renderComparador();
-}
-
-function renderComparador() {
-  const todos = state.comparador;
-  const queroComprar = todos.filter((i) => i.status === "QUERO_COMPRAR" || i.status === "PESQUISANDO");
-  const pretendoVender = todos.filter((i) => i.status === "PRETENDO_VENDER");
-  const concluidos = todos.filter((i) => i.status === "COMPRADO" || i.status === "VENDIDO");
-
-  els.compStatTotal.textContent = String(queroComprar.length);
-  els.compStatEconomia.textContent = `Total planejado: ${formatarMoeda(queroComprar.reduce((a, i) => a + (Number(i.precoEncontrado) || 0), 0))}`;
-  els.compStatComprados.textContent = String(pretendoVender.length);
-  els.compStatCompradosSub.textContent = `Potencial de venda: ${formatarMoeda(pretendoVender.reduce((a, i) => a + (Number(i.precoEncontrado) || 0), 0))}`;
-  els.compStatVendidos.textContent = String(concluidos.length);
-  els.compStatVendidosSub.textContent = `${todos.filter((i) => i.status === "COMPRADO").length} comprados • ${todos.filter((i) => i.status === "VENDIDO").length} vendidos`;
-
-  const termo = state.activeNav === "comparador" ? state.busca.trim().toLowerCase() : "";
-  let lista = todos.filter((item) => {
-    const st = item.status === "PESQUISANDO" ? "QUERO_COMPRAR" : item.status;
-    if (state.compFiltroStatus !== "todos" && st !== state.compFiltroStatus) return false;
-    if (!termo) return true;
-    return String(item.nome || "").toLowerCase().includes(termo) || String(item.categoria || "").toLowerCase().includes(termo);
-  });
-
-  if (state.compSort === "menor-preco") lista = [...lista].sort((a, b) => (Number(a.precoEncontrado) || 0) - (Number(b.precoEncontrado) || 0));
-  else if (state.compSort === "maior-economia") lista = [...lista].sort((a, b) => (Number(b.precoEncontrado) || 0) - (Number(a.precoEncontrado) || 0));
-
-  els.compEmptyState.classList.toggle("hidden", lista.length > 0);
-  els.compCardsGrid.innerHTML = "";
-
-  const labels = {
-    QUERO_COMPRAR: "Quero Comprar",
-    PESQUISANDO: "Quero Comprar",
-    PRETENDO_VENDER: "Pretendo Vender",
-    COMPRADO: "Já Comprado",
-    VENDIDO: "Já Vendido",
-  };
-
-  lista.forEach((item) => {
-    const st = item.status === "PESQUISANDO" ? "QUERO_COMPRAR" : item.status;
-    const card = document.createElement("article");
-    card.className = "comp-card";
-    card.innerHTML = `
-      <div class="comp-card-photo">
-        ${item.foto ? `<img src="${escapeHtml(item.foto)}" alt="${escapeHtml(item.nome)}" loading="lazy" />` : `<span>Sem foto</span>`}
-        <span class="card-lote-tag">${escapeHtml(item.categoria || "Outros")}</span>
-        <span class="comp-status-badge ${escapeHtml(st)}">${escapeHtml(labels[st] || st)}</span>
-      </div>
-      <div class="comp-card-body">
-        <h4 class="comp-card-title">${escapeHtml(item.nome)}</h4>
-        <div class="comp-price-box">
-          <div class="comp-price-col">
-            <span>${st === "PRETENDO_VENDER" || st === "VENDIDO" ? "Valor pedido" : "Valor estimado"}</span>
-            <strong class="mono">${formatarMoeda(item.precoEncontrado)}</strong>
-          </div>
-          <div class="comp-price-col">
-            <span>${escapeHtml(item.lojaEncontrada || "Referência")}</span>
-            <strong class="mono">${item.precoReferencia ? formatarMoeda(item.precoReferencia) : "—"}</strong>
-          </div>
-        </div>
-        ${item.observacao ? `<p class="rotina-card-sub">${escapeHtml(item.observacao)}</p>` : ""}
-        <select class="comp-status-select" aria-label="Alterar status">
-          <option value="QUERO_COMPRAR" ${st === "QUERO_COMPRAR" ? "selected" : ""}>Quero Comprar</option>
-          <option value="PRETENDO_VENDER" ${st === "PRETENDO_VENDER" ? "selected" : ""}>Pretendo Vender</option>
-          <option value="COMPRADO" ${st === "COMPRADO" ? "selected" : ""}>Já Comprado</option>
-          <option value="VENDIDO" ${st === "VENDIDO" ? "selected" : ""}>Já Vendido</option>
-        </select>
-        <div class="game-card-footer">
-          <div>${item.link ? `<a class="btn-mini" href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer">Link ↗</a>` : ""}</div>
-          <div class="card-actions">
-            <button class="btn-mini btn-edit-comp" type="button">Editar</button>
-            <button class="btn-mini danger btn-del-comp" type="button">✕</button>
-          </div>
-        </div>
-      </div>
-    `;
-    card.querySelector(".comp-status-select").addEventListener("change", (e) => alterarStatusComparador(item, e.target.value));
-    card.querySelector(".btn-edit-comp").addEventListener("click", () => abrirModalComparador(item));
-    card.querySelector(".btn-del-comp").addEventListener("click", () => excluirComparador(item));
-    els.compCardsGrid.appendChild(card);
-  });
-}
-
-function atualizarPreviewFotoComparador(src) {
-  els.compPhotoPreview.innerHTML = src
-    ? `<img src="${escapeHtml(src)}" alt="Preview" />`
-    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg><span>Foto</span>`;
-}
-
-function comprimirImagemArquivo(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 640;
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
-          else { width = Math.round((width * maxDim) / height); height = maxDim; }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL("image/jpeg", 0.78));
-      };
-      img.onerror = reject;
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-function abrirModalComparador(item = null) {
-  els.compInputFotoFile.value = "";
-  if (item) {
-    els.modalComparadorTitle.textContent = "Editar Ideia";
-    els.compInputId.value = item.id ?? "";
-    els.compInputFotoData.value = item.foto || "";
-    els.compInputFotoUrl.value = item.foto && item.foto.startsWith("http") ? item.foto : "";
-    atualizarPreviewFotoComparador(item.foto || "");
-    els.compInputNome.value = item.nome || "";
-    els.compInputCategoria.value = item.categoria || "Outros";
-    els.compInputPrecoRef.value = item.precoReferencia ?? "";
-    els.compInputPrecoEnc.value = item.precoEncontrado ?? "";
-    els.compInputStatus.value = item.status === "PESQUISANDO" ? "QUERO_COMPRAR" : (item.status || "QUERO_COMPRAR");
+  let categoria = "B3";
+  if (raw.includes(":")) {
+    ticker = raw.split(":")[1] || raw;
+  } else if (ex === "BINANCE") {
+    const cleanCripto = raw.replace("USDT", "").replace("USD", "");
+    ticker = cleanCripto;
+    symbol = `BINANCE:${cleanCripto}USDT`;
+    categoria = "CRIPTO";
+  } else if (ex === "NASDAQ") {
+    symbol = `NASDAQ:${raw}`;
+    categoria = "EUA";
   } else {
-    els.modalComparadorTitle.textContent = "Nova Ideia";
-    els.compInputId.value = "";
-    els.compInputFotoData.value = "";
-    els.compInputFotoUrl.value = "";
-    atualizarPreviewFotoComparador("");
-    els.compInputNome.value = "";
-    els.compInputCategoria.value = "Eletrônicos";
-    els.compInputPrecoRef.value = "";
-    els.compInputPrecoEnc.value = "";
-    els.compInputStatus.value = "QUERO_COMPRAR";
+    symbol = `BMFBOVESPA:${raw}`;
+    categoria = "B3";
   }
-  els.modalComparador.classList.remove("hidden");
-}
-
-async function alterarStatusComparador(item, novoStatus) {
-  const prev = item.status;
-  item.status = novoStatus;
-  renderComparador();
-  try {
-    await apiRequest(`${API_COMPARADOR}/${item.id}`, { method: "PUT", body: JSON.stringify({ ...item, status: novoStatus }) });
-  } catch {
-    item.status = prev;
-    renderComparador();
-  }
-}
-
-async function excluirComparador(item) {
-  const ok = await confirmarAcao({
-    titulo: "Remover item?",
-    mensagem: `"${item.nome}" será removido da sua lista de compras.`,
-    textoConfirmar: "Remover",
-  });
-  if (!ok) return;
-  try {
-    await apiRequest(`${API_COMPARADOR}/${item.id}`, { method: "DELETE" });
-    await carregarComparador();
-  } catch (err) {
-    showToast(`Erro ao excluir (${err.message})`, "error");
-  }
-}
-
-els.btnNovoComparador.addEventListener("click", () => abrirModalComparador());
-els.compInputFotoFile.addEventListener("change", async (e) => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const dataUrl = await comprimirImagemArquivo(file);
-  els.compInputFotoData.value = dataUrl;
-  els.compInputFotoUrl.value = "";
-  atualizarPreviewFotoComparador(dataUrl);
-});
-els.compInputFotoUrl.addEventListener("input", (e) => {
-  const url = e.target.value.trim();
-  if (url) { els.compInputFotoData.value = url; atualizarPreviewFotoComparador(url); }
-});
-document.querySelectorAll(".comp-tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.compFiltroStatus = btn.dataset.compFilter;
-    document.querySelectorAll(".comp-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    renderComparador();
-  });
-});
-els.compSort.addEventListener("change", (e) => { state.compSort = e.target.value; renderComparador(); });
-els.formComparador.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const id = els.compInputId.value.trim();
-  const rawRef = els.compInputPrecoRef.value.trim();
-  const payload = {
-    nome: els.compInputNome.value.trim(),
-    categoria: els.compInputCategoria.value,
-    foto: els.compInputFotoData.value || els.compInputFotoUrl.value.trim(),
-    precoReferencia: rawRef !== "" ? Number(rawRef) : null,
-    precoEncontrado: Number(els.compInputPrecoEnc.value),
-    status: els.compInputStatus.value,
-  };
-  try {
-    await apiRequest(id ? `${API_COMPARADOR}/${id}` : API_COMPARADOR, { method: id ? "PUT" : "POST", body: JSON.stringify(payload) });
-    showToast("Salvo!", "success");
-    fecharModais();
-    await carregarComparador();
-  } catch (err) {
-    showToast(`Erro ao salvar (${err.message})`, "error");
-  }
+  const nomePadrao = categoria === "CRIPTO" ? "Criptomoeda" : categoria === "EUA" ? "Stock EUA" : "Ação BR";
+  adicionarAcao({ symbol, ticker, nome: nomePadrao, categoria });
+  els.acaoCustomTicker.value = "";
 });
 
 // ================= CATÁLOGO 2027 (/api/jogos) =================
@@ -2778,38 +2775,60 @@ function renderTudoCatalogo() {
     els.cardsGrid.innerHTML = "";
     lista.forEach((item) => {
       const vp = Number(item.valorPago) || 0;
-      const temVenda = item.valorVenda != null && item.valorVenda !== "";
-      const vv = temVenda ? Number(item.valorVenda) : null;
+      const vv = Number(item.valorVenda) || 0;
+      const temVenda = vv > 0;
       const lucro = temVenda ? vv - vp : null;
       const vendido = Boolean(item.status);
-      const capa = resolverCapa(item.img ? String(item.img).trim() : "");
+      const capa = item.img ? resolverCapa(String(item.img).trim()) : null;
       const card = document.createElement("article");
-      card.className = "game-card";
+      card.className = `game-card game-card-pro${capa ? "" : " no-cover"}`;
       card.innerHTML = `
-        <div class="game-card-cover">
-          ${capa ? `<img class="${capa.portrait ? "portrait-cover" : ""}" src="${escapeHtml(capa.src)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : ""}
-          <span class="card-lote-tag mono">#${escapeHtml(item.idLote ?? "-")}</span>
-          <label class="card-status-chip ${vendido ? "sold" : "stock"}">
-            <input type="checkbox" ${vendido ? "checked" : ""} />
-            <span>${vendido ? "Vendido" : "Estoque"}</span>
-          </label>
-        </div>
-        <div class="game-card-body">
-          <h4 class="game-card-title">${escapeHtml(item.nome)}</h4>
-          <div class="game-card-prices">
-            <span>Pago <strong class="mono">${formatarMoeda(vp)}</strong></span>
-            <span>Venda <strong class="mono">${temVenda ? formatarMoeda(vv) : "—"}</strong></span>
+        ${capa ? `
+          <div class="game-card-cover game-card-cover-clean">
+            <img class="${capa.portrait ? "portrait-cover" : ""}" src="${escapeHtml(capa.src)}" alt="" loading="lazy" onerror="this.parentElement.remove()" />
           </div>
-          <div class="game-card-footer">
-            ${temVenda ? `<span class="profit-pill mono ${lucro >= 0 ? "positive" : "negative"}">${lucro > 0 ? "+" : ""}${formatarMoeda(lucro)}</span>` : `<span style="font-size:10.5px;color:var(--text-muted)">—</span>`}
-            <div class="card-actions">
-              <button class="btn-mini btn-edit" type="button">Editar</button>
-              <button class="btn-mini danger btn-delete" type="button">✕</button>
+        ` : ""}
+        <div class="game-card-body">
+          <div class="game-pro-top">
+            <h4 class="game-card-title">${escapeHtml(item.nome)}</h4>
+            <button class="game-status-pill ${vendido ? "sold" : "stock"}" type="button" title="Alternar status">
+              ${vendido ? "Vendido" : "Estoque"}
+            </button>
+          </div>
+          <div class="game-pro-metrics">
+            <div>
+              <span>Pago</span>
+              <strong class="mono game-card-price">${formatarMoeda(vp)}</strong>
+            </div>
+            <div>
+              <span>Venda</span>
+              <strong class="mono game-card-price">${temVenda ? formatarMoeda(vv) : "—"}</strong>
+            </div>
+          </div>
+          <div class="game-pro-footer">
+            ${temVenda
+              ? `<span class="game-profit-badge mono ${lucro >= 0 ? "positive" : "negative"}">${lucro > 0 ? "+" : ""}${formatarMoeda(lucro)}</span>`
+              : `<span class="game-profit-muted">Aguardando venda</span>`}
+            <div class="ativo-pro-icon-actions">
+              <button class="ativo-icon-btn btn-edit" type="button" title="Editar item" aria-label="Editar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </button>
+              <button class="ativo-icon-btn danger btn-delete" type="button" title="Excluir item" aria-label="Excluir">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                </svg>
+              </button>
             </div>
           </div>
         </div>
       `;
-      card.querySelector(".card-status-chip input").addEventListener("change", (e) => alternarStatus(item, e.target.checked));
+      card.querySelector(".game-status-pill").addEventListener("click", () => alternarStatus(item, !vendido));
       card.querySelector(".btn-edit").addEventListener("click", () => abrirEdicao(item));
       card.querySelector(".btn-delete").addEventListener("click", () => excluirItem(item));
       els.cardsGrid.appendChild(card);
@@ -3037,35 +3056,25 @@ els.formAdminUsuario.addEventListener("submit", async (e) => {
   await carregarAdminUsuarios();
 });
 
-// ================= MODAIS, BUSCA GLOBAL & AUTENTICAÇÃO =================
+// ================= MODAIS, PERFIL & AUTENTICAÇÃO =================
 function fecharModais() {
-  [els.modalJogo, els.modalFinanca, els.modalApi, els.modalAcao, els.modalRotina, els.modalComparador, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio].forEach((m) => m && m.classList.add("hidden"));
+  [els.modalJogo, els.modalAcao, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio, els.modalPerfilFoto, els.modalEncaminhar].forEach((m) => m && m.classList.add("hidden"));
 }
 
 document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", fecharModais));
-[els.modalJogo, els.modalFinanca, els.modalApi, els.modalAcao, els.modalRotina, els.modalComparador, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio].forEach((m) => {
+[els.modalJogo, els.modalAcao, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio, els.modalPerfilFoto, els.modalEncaminhar].forEach((m) => {
   if (m) m.addEventListener("click", (e) => { if (e.target === m) fecharModais(); });
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharModais(); });
 
-els.btnApiInfo.addEventListener("click", () => els.modalApi.classList.remove("hidden"));
-els.btnRecarregar.addEventListener("click", () => {
-  if (temPermissao("carteira")) carregarCarteira(true);
-  if (temPermissao("comparador")) carregarComparador();
-  if (temPermissao("catalogo")) carregarItens();
-  if (state.usuario && state.usuario.admin) carregarAdminUsuarios();
-  showToast("Dados atualizados!", "success");
-});
-
-els.inputBusca.addEventListener("input", (e) => {
-  state.busca = e.target.value;
-  if (state.activeNav === "acoes") renderAcoesMiniGrid();
-  else if (state.activeNav === "carteira") renderCarteira();
-  else if (state.activeNav === "comparador") renderComparador();
-  else if (state.activeNav === "admin") renderAdminUsuarios();
-  else if (state.activeNav === "catalogo") renderTudoCatalogo();
-  atualizarResumoDashboard();
-});
+if (els.btnRecarregar) {
+  els.btnRecarregar.addEventListener("click", () => {
+    if (temPermissao("carteira")) carregarCarteira(true);
+    if (temPermissao("catalogo")) carregarItens();
+    if (state.usuario && state.usuario.admin) carregarAdminUsuarios();
+    showToast("Dados atualizados!", "success");
+  });
+}
 
 function setAuthMode(mode) {
   state.authMode = mode;
@@ -3084,9 +3093,101 @@ function mostrarErroAuth(msg) {
 }
 
 function atualizarPerfilUI(user) {
-  els.profileName.textContent = user.nome || user.email;
-  const iniciais = (user.nome || user.email || "NK").split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
-  els.profileAvatar.textContent = iniciais || "NK";
+  const nome = user.nome || user.email || "Usuário";
+  els.profileName.textContent = nome;
+  const iniciais = nome.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "NK";
+  if (user.fotoUrl && user.fotoUrl.trim()) {
+    els.profileAvatar.innerHTML = `<img src="${escapeHtml(user.fotoUrl)}" alt="${escapeHtml(nome)}" class="profile-avatar-img" />`;
+  } else {
+    els.profileAvatar.textContent = iniciais;
+  }
+  if (els.homeUserFirst) {
+    els.homeUserFirst.textContent = nome.split(" ")[0] || "Kauã";
+  }
+}
+
+// Upload de foto de perfil (redimensiona para 160x160 leve)
+let perfilFotoPendente = "";
+
+function renderPreviewFotoPerfil(url) {
+  if (!els.perfilFotoPreview) return;
+  const nome = (state.usuario && (state.usuario.nome || state.usuario.email)) || "NK";
+  const iniciais = nome.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "NK";
+  if (url && url.trim()) {
+    els.perfilFotoPreview.innerHTML = `<img src="${escapeHtml(url)}" alt="Preview" />`;
+  } else {
+    els.perfilFotoPreview.innerHTML = `<span>${escapeHtml(iniciais)}</span>`;
+  }
+}
+
+if (els.btnPerfilFoto) {
+  els.btnPerfilFoto.addEventListener("click", () => {
+    perfilFotoPendente = (state.usuario && state.usuario.fotoUrl) || "";
+    renderPreviewFotoPerfil(perfilFotoPendente);
+    if (els.modalPerfilFoto) els.modalPerfilFoto.classList.remove("hidden");
+  });
+}
+
+if (els.perfilFotoFile) {
+  els.perfilFotoFile.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        perfilFotoPendente = canvas.toDataURL("image/jpeg", 0.85);
+        renderPreviewFotoPerfil(perfilFotoPendente);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+if (els.btnPerfilFotoSalvar) {
+  els.btnPerfilFotoSalvar.addEventListener("click", async () => {
+    try {
+      const updated = await apiRequest(`${API_AUTH}/perfil/foto`, {
+        method: "PUT",
+        body: JSON.stringify({ fotoUrl: perfilFotoPendente }),
+      });
+      state.usuario = updated;
+      atualizarPerfilUI(updated);
+      fecharModais();
+      showToast("Foto de perfil atualizada!", "success");
+    } catch (err) {
+      showToast(`Erro ao salvar foto (${err.message})`, "error");
+    }
+  });
+}
+
+if (els.btnPerfilFotoRemover) {
+  els.btnPerfilFotoRemover.addEventListener("click", async () => {
+    try {
+      const updated = await apiRequest(`${API_AUTH}/perfil/foto`, {
+        method: "PUT",
+        body: JSON.stringify({ fotoUrl: "" }),
+      });
+      state.usuario = updated;
+      perfilFotoPendente = "";
+      atualizarPerfilUI(updated);
+      fecharModais();
+      showToast("Foto de perfil removida.", "info");
+    } catch (err) {
+      showToast(`Erro ao remover foto (${err.message})`, "error");
+    }
+  });
 }
 
 function mostrarApp(user) {
@@ -3117,8 +3218,8 @@ function mostrarApp(user) {
       if (!state.acoesInicializado) renderAcoesView(false);
     }
     if (temPermissao("carteira")) carregarCarteira(true);
-    if (temPermissao("comparador")) carregarComparador();
     if (temPermissao("catalogo")) carregarItens();
+    carregarPerfilSocial();
     if (user && user.admin) carregarAdminUsuarios();
   }, 350);
 }
@@ -3190,6 +3291,519 @@ if (els.btnPrivacyToggle) {
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
+// ================= PERFIL SOCIAL, SEGUIDORES, CHAT & ENCAMINHAR =================
+const API_SOCIAL = "/api/social";
+
+function renderAvatarHtml(nome, fotoUrl) {
+  const n = nome || "NK";
+  const iniciais = n.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "NK";
+  if (fotoUrl && fotoUrl.trim()) {
+    return `<img src="${escapeHtml(fotoUrl)}" alt="${escapeHtml(n)}" class="profile-avatar-img" />`;
+  }
+  return `<span>${escapeHtml(iniciais)}</span>`;
+}
+
+function atualizarBadgeNaoLidas(qtd) {
+  const n = Number(qtd) || 0;
+  const txt = n > 99 ? "99+" : String(n);
+  if (els.dockPerfilBadge) {
+    els.dockPerfilBadge.textContent = txt;
+    els.dockPerfilBadge.classList.toggle("hidden", n <= 0);
+  }
+  const topBadge = document.getElementById("topbar-notif-badge");
+  const topBtn = document.getElementById("btn-notificacoes");
+  if (topBadge) {
+    topBadge.textContent = txt;
+    topBadge.classList.toggle("hidden", n <= 0);
+  }
+  if (topBtn) {
+    topBtn.classList.toggle("has-unread", n > 0);
+  }
+}
+
+const fchatDrawer = document.getElementById("floating-chat-drawer");
+const fchatListView = document.getElementById("fchat-list-view");
+const fchatThreadView = document.getElementById("fchat-thread-view");
+const fchatBtnBack = document.getElementById("fchat-btn-back");
+const fchatBtnClose = document.getElementById("fchat-btn-close");
+const fchatTitleWrap = document.getElementById("fchat-title-wrap");
+const dockBtnChat = document.getElementById("dock-btn-chat");
+const btnNotificacoes = document.getElementById("btn-notificacoes");
+const btnPerfilTrocarFoto = document.getElementById("btn-perfil-trocar-foto");
+
+function abrirFloatingChat(contato = null) {
+  if (!fchatDrawer) return;
+  fchatDrawer.classList.remove("hidden");
+  if (dockBtnChat) dockBtnChat.classList.add("chat-open");
+  if (contato) {
+    abrirConversaCom(contato);
+  } else {
+    mostrarListaFloatingChat();
+    carregarConversasSocial();
+  }
+}
+
+function fecharFloatingChat() {
+  if (!fchatDrawer) return;
+  fchatDrawer.classList.add("hidden");
+  if (dockBtnChat) dockBtnChat.classList.remove("chat-open");
+}
+
+function mostrarListaFloatingChat() {
+  state.chatContatoAtivo = null;
+  if (fchatListView) fchatListView.classList.remove("hidden");
+  if (fchatThreadView) fchatThreadView.classList.add("hidden");
+  if (fchatBtnBack) fchatBtnBack.classList.add("hidden");
+  if (fchatTitleWrap) fchatTitleWrap.innerHTML = `<strong>Chat</strong>`;
+  renderConversasSocial();
+}
+
+if (dockBtnChat) {
+  dockBtnChat.addEventListener("click", () => {
+    if (fchatDrawer && !fchatDrawer.classList.contains("hidden")) {
+      fecharFloatingChat();
+    } else {
+      abrirFloatingChat(null);
+    }
+  });
+}
+
+if (btnNotificacoes) {
+  btnNotificacoes.addEventListener("click", async () => {
+    await carregarConversasSocial();
+    const naoLida = state.socialConversas.find((c) => Number(c.naoLidas) > 0);
+    abrirFloatingChat(naoLida || null);
+  });
+}
+
+if (fchatBtnClose) fchatBtnClose.addEventListener("click", fecharFloatingChat);
+if (fchatBtnBack) fchatBtnBack.addEventListener("click", mostrarListaFloatingChat);
+if (btnPerfilTrocarFoto && els.btnPerfilFoto) {
+  btnPerfilTrocarFoto.addEventListener("click", () => els.btnPerfilFoto.click());
+}
+
+// Poll silencioso a cada 15s para atualizar o sino de notificações em tempo real
+setInterval(() => {
+  if (!state.usuario) return;
+  carregarPerfilSocial();
+  if (fchatDrawer && !fchatDrawer.classList.contains("hidden")) {
+    if (state.chatContatoAtivo) {
+      apiRequest(`${API_SOCIAL}/mensagens/${state.chatContatoAtivo.usuarioId}`)
+        .then((msgs) => { if (Array.isArray(msgs)) renderMensagensChat(msgs); })
+        .catch(() => {});
+    } else {
+      carregarConversasSocial();
+    }
+  }
+}, 15000);
+
+async function carregarPerfilSocial() {
+  try {
+    const p = await apiRequest(`${API_SOCIAL}/perfil`);
+    if (!p) return;
+    if (els.perfilViewNome) els.perfilViewNome.textContent = p.nome || "Usuário";
+    if (els.perfilCntSeguindo) els.perfilCntSeguindo.textContent = String(p.seguindo || 0);
+    if (els.perfilCntSeguidores) els.perfilCntSeguidores.textContent = String(p.seguidores || 0);
+    if (els.perfilBigAvatarBtn) els.perfilBigAvatarBtn.innerHTML = renderAvatarHtml(p.nome, p.fotoUrl);
+    atualizarBadgeNaoLidas(p.naoLidas);
+  } catch {
+  }
+}
+
+if (els.perfilBigAvatarBtn && els.btnPerfilFoto) {
+  els.perfilBigAvatarBtn.addEventListener("click", () => els.btnPerfilFoto.click());
+}
+
+function setPerfilSubtab(tab) {
+  state.perfilTab = tab;
+  document.querySelectorAll(".perfil-tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.perfilTab === tab);
+  });
+  if (els.perfilChatPanel) els.perfilChatPanel.classList.toggle("hidden", tab !== "conversas");
+  if (els.perfilPessoasPanel) els.perfilPessoasPanel.classList.toggle("hidden", tab !== "pessoas");
+  if (tab === "pessoas") {
+    carregarUsuariosSocial(els.socialBuscaInput ? els.socialBuscaInput.value : "");
+  } else {
+    carregarConversasSocial();
+  }
+}
+
+document.querySelectorAll(".perfil-tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setPerfilSubtab(btn.dataset.perfilTab));
+});
+
+if (els.btnChatNovaPessoa) {
+  els.btnChatNovaPessoa.addEventListener("click", () => setPerfilSubtab("pessoas"));
+}
+
+async function carregarUsuariosSocial(query = "") {
+  if (!els.socialUsuariosLista) return;
+  try {
+    const lista = await apiRequest(`${API_SOCIAL}/usuarios?q=${encodeURIComponent(query || "")}`);
+    state.socialUsuarios = Array.isArray(lista) ? lista : [];
+    renderUsuariosSocial();
+  } catch {
+    els.socialUsuariosLista.innerHTML = `<div class="cat-empty">Não foi possível carregar os usuários.</div>`;
+  }
+}
+
+function renderUsuariosSocial() {
+  if (!els.socialUsuariosLista) return;
+  if (!state.socialUsuarios.length) {
+    els.socialUsuariosLista.innerHTML = `<div class="cat-empty">Nenhum usuário encontrado com esse nome.</div>`;
+    return;
+  }
+  els.socialUsuariosLista.innerHTML = "";
+  state.socialUsuarios.forEach((u) => {
+    const row = document.createElement("div");
+    row.className = "social-user-row";
+    row.innerHTML = `
+      <div class="social-user-left">
+        <div class="profile-avatar social-avatar">${renderAvatarHtml(u.nome, u.fotoUrl)}</div>
+        <strong class="social-user-name">${escapeHtml(u.nome)}</strong>
+      </div>
+      <div class="social-user-actions">
+        <button class="btn-mini btn-social-msg" type="button">Conversar</button>
+        <button class="btn-social-follow${u.seguindo ? " following" : ""}" type="button">${u.seguindo ? "Seguindo" : "+ Seguir"}</button>
+      </div>
+    `;
+    row.querySelector(".btn-social-follow").addEventListener("click", () => alternarSeguirUsuario(u));
+    row.querySelector(".btn-social-msg").addEventListener("click", () => {
+      abrirFloatingChat({ usuarioId: u.id, nome: u.nome, fotoUrl: u.fotoUrl });
+    });
+    els.socialUsuariosLista.appendChild(row);
+  });
+}
+
+async function alternarSeguirUsuario(u) {
+  try {
+    const res = await apiRequest(`${API_SOCIAL}/seguir/${u.id}`, { method: "POST" });
+    u.seguindo = Boolean(res.seguindo);
+    renderUsuariosSocial();
+    carregarPerfilSocial();
+    carregarConversasSocial();
+    showToast(u.seguindo ? `Você agora segue ${u.nome}!` : `Você deixou de seguir ${u.nome}.`, "info");
+  } catch (err) {
+    showToast(`Erro ao atualizar (${err.message})`, "error");
+  }
+}
+
+let _socialBuscaTimer = null;
+if (els.socialBuscaInput) {
+  els.socialBuscaInput.addEventListener("input", (e) => {
+    clearTimeout(_socialBuscaTimer);
+    _socialBuscaTimer = setTimeout(() => carregarUsuariosSocial(e.target.value), 220);
+  });
+}
+
+async function carregarConversasSocial() {
+  if (!els.chatContatosLista) return;
+  try {
+    const lista = await apiRequest(`${API_SOCIAL}/conversas`);
+    state.socialConversas = Array.isArray(lista) ? lista : [];
+    renderConversasSocial();
+  } catch {
+  }
+}
+
+function renderConversasSocial() {
+  if (!els.chatContatosLista) return;
+  if (!state.socialConversas.length) {
+    els.chatContatosLista.innerHTML = `<div class="cat-empty" style="padding:16px 8px;">Nenhuma conversa ainda. Clique em <strong>+ Pessoas</strong> para seguir alguém.</div>`;
+    return;
+  }
+  els.chatContatosLista.innerHTML = "";
+  state.socialConversas.forEach((c) => {
+    const ativo = state.chatContatoAtivo && Number(state.chatContatoAtivo.usuarioId) === Number(c.usuarioId);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `chat-contact-item${ativo ? " active" : ""}`;
+    btn.innerHTML = `
+      <div class="profile-avatar social-avatar">${renderAvatarHtml(c.nome, c.fotoUrl)}</div>
+      <div class="chat-contact-meta">
+        <div class="chat-contact-top">
+          <strong>${escapeHtml(c.nome)}</strong>
+          ${c.naoLidas > 0 ? `<span class="chat-unread-pill">${c.naoLidas}</span>` : ""}
+        </div>
+        <span class="chat-contact-preview">${escapeHtml(c.ultimaMensagem || "Iniciar conversa")}</span>
+      </div>
+    `;
+    btn.addEventListener("click", () => abrirConversaCom(c));
+    els.chatContatosLista.appendChild(btn);
+  });
+}
+
+async function abrirConversaCom(contato) {
+  state.chatContatoAtivo = contato;
+  if (fchatListView) fchatListView.classList.add("hidden");
+  if (fchatThreadView) fchatThreadView.classList.remove("hidden");
+  if (fchatBtnBack) fchatBtnBack.classList.remove("hidden");
+  if (fchatTitleWrap) {
+    fchatTitleWrap.innerHTML = `
+      <div class="social-user-left">
+        <div class="profile-avatar fchat-head-avatar">${renderAvatarHtml(contato.nome, contato.fotoUrl)}</div>
+        <strong>${escapeHtml(contato.nome)}</strong>
+      </div>
+    `;
+  }
+  if (els.chatMensagensLista) {
+    els.chatMensagensLista.innerHTML = `<div class="cat-empty" style="margin:auto;">Carregando conversa...</div>`;
+  }
+  try {
+    const msgs = await apiRequest(`${API_SOCIAL}/mensagens/${contato.usuarioId}`);
+    renderMensagensChat(Array.isArray(msgs) ? msgs : []);
+    carregarPerfilSocial();
+    carregarConversasSocial();
+    if (els.chatMsgInput) setTimeout(() => els.chatMsgInput.focus(), 30);
+  } catch {
+    if (els.chatMensagensLista) {
+      els.chatMensagensLista.innerHTML = `<div class="cat-empty" style="margin:auto;">Não foi possível carregar as mensagens.</div>`;
+    }
+  }
+}
+
+function formatarHoraMsg(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function renderMensagensChat(msgs) {
+  if (!els.chatMensagensLista) return;
+  if (!msgs.length) {
+    els.chatMensagensLista.innerHTML = `<div class="cat-empty" style="margin:auto;">Envie a primeira mensagem ou encaminhe uma notícia da Home!</div>`;
+    return;
+  }
+  els.chatMensagensLista.innerHTML = "";
+  msgs.forEach((m) => {
+    const wrap = document.createElement("div");
+    wrap.className = `chat-bubble-wrap ${m.minha ? "mine" : "theirs"}`;
+    const temNoticia = Boolean(m.noticiaTitulo);
+    const noticiaHtml = temNoticia
+      ? `
+        <a class="chat-news-card" href="${escapeHtml(m.noticiaLink || "#")}" target="_blank" rel="noopener noreferrer">
+          ${m.noticiaImagem ? `<div class="chat-news-img"><img src="${escapeHtml(m.noticiaImagem)}" alt="" loading="lazy" onerror="this.parentElement.remove()" /></div>` : ""}
+          <div class="chat-news-info">
+            <span class="chat-news-source">${escapeHtml(m.noticiaCategoria || "NOTÍCIA")} • ${escapeHtml(m.noticiaFonte || "")}</span>
+            <strong class="chat-news-title">${escapeHtml(m.noticiaTitulo)}</strong>
+            <span class="chat-news-read">Abrir matéria →</span>
+          </div>
+        </a>
+      `
+      : "";
+    const textoHtml = m.texto ? `<p class="chat-bubble-text">${escapeHtml(m.texto)}</p>` : "";
+    const editadaTag = m.editada ? `<span class="chat-edited-tag">Editada</span>` : "";
+    const actionsHtml = m.minha
+      ? `
+        <div class="chat-msg-actions">
+          <button class="chat-msg-act-btn btn-msg-edit" type="button" title="Editar mensagem" aria-label="Editar">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
+          <button class="chat-msg-act-btn danger btn-msg-del" type="button" title="Apagar mensagem" aria-label="Apagar">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            </svg>
+          </button>
+        </div>
+      `
+      : "";
+
+    wrap.innerHTML = `
+      <div class="chat-bubble">
+        ${noticiaHtml}
+        <div class="chat-bubble-content">${textoHtml}</div>
+        <div class="chat-bubble-meta">
+          ${actionsHtml}
+          <span class="chat-bubble-time">${editadaTag}${editadaTag ? " • " : ""}${formatarHoraMsg(m.criadoEm)}</span>
+        </div>
+      </div>
+    `;
+
+    if (m.minha) {
+      const editBtn = wrap.querySelector(".btn-msg-edit");
+      const delBtn = wrap.querySelector(".btn-msg-del");
+      if (editBtn) {
+        editBtn.addEventListener("click", () => iniciarEdicaoMensagem(wrap, m));
+      }
+      if (delBtn) {
+        delBtn.addEventListener("click", () => apagarMensagemChat(m));
+      }
+    }
+
+    els.chatMensagensLista.appendChild(wrap);
+  });
+  els.chatMensagensLista.scrollTop = els.chatMensagensLista.scrollHeight;
+}
+
+function iniciarEdicaoMensagem(wrap, m) {
+  const contentEl = wrap.querySelector(".chat-bubble-content");
+  if (!contentEl) return;
+  contentEl.innerHTML = `
+    <form class="chat-inline-edit-form">
+      <input class="chat-inline-edit-input" type="text" value="${escapeHtml(m.texto || "")}" placeholder="Editar mensagem..." />
+      <div class="chat-inline-edit-btns">
+        <button type="button" class="btn-mini chat-edit-cancel">Cancelar</button>
+        <button type="submit" class="btn-mini chat-edit-save">Salvar</button>
+      </div>
+    </form>
+  `;
+  const form = contentEl.querySelector(".chat-inline-edit-form");
+  const input = contentEl.querySelector(".chat-inline-edit-input");
+  const cancel = contentEl.querySelector(".chat-edit-cancel");
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+
+  cancel.addEventListener("click", () => {
+    if (state.chatContatoAtivo) abrirConversaCom(state.chatContatoAtivo);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.chatContatoAtivo) abrirConversaCom(state.chatContatoAtivo);
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const novoTexto = input.value.trim();
+    if (!novoTexto && !m.noticiaTitulo) {
+      showToast("A mensagem não pode ficar vazia.", "error");
+      return;
+    }
+    try {
+      await apiRequest(`${API_SOCIAL}/mensagens/${m.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ texto: novoTexto }),
+      });
+      if (state.chatContatoAtivo) await abrirConversaCom(state.chatContatoAtivo);
+    } catch (err) {
+      showToast(`Erro ao editar (${err.message})`, "error");
+    }
+  });
+}
+
+async function apagarMensagemChat(m) {
+  const ok = await confirmarAcao({
+    titulo: "Apagar mensagem?",
+    mensagem: "Esta mensagem será removida permanentemente da conversa.",
+    textoConfirmar: "Apagar",
+  });
+  if (!ok) return;
+  try {
+    await apiRequest(`${API_SOCIAL}/mensagens/${m.id}`, { method: "DELETE" });
+    showToast("Mensagem apagada.", "info");
+    if (state.chatContatoAtivo) await abrirConversaCom(state.chatContatoAtivo);
+    carregarConversasSocial();
+  } catch (err) {
+    showToast(`Erro ao apagar (${err.message})`, "error");
+  }
+}
+
+if (els.formChatMsg) {
+  els.formChatMsg.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.chatContatoAtivo) return;
+    const texto = (els.chatMsgInput ? els.chatMsgInput.value : "").trim();
+    if (!texto) return;
+    try {
+      await apiRequest(`${API_SOCIAL}/mensagens`, {
+        method: "POST",
+        body: JSON.stringify({
+          destinatarioId: state.chatContatoAtivo.usuarioId,
+          texto,
+        }),
+      });
+      if (els.chatMsgInput) els.chatMsgInput.value = "";
+      await abrirConversaCom(state.chatContatoAtivo);
+    } catch (err) {
+      showToast(`Erro ao enviar (${err.message})`, "error");
+    }
+  });
+}
+
+// Modal Encaminhar Notícia
+async function abrirModalEncaminhar(noticia) {
+  state.noticiaEncaminhar = noticia;
+  if (els.encComentario) els.encComentario.value = "";
+  if (els.encBuscaUsuario) els.encBuscaUsuario.value = "";
+  if (els.encNoticiaPreview) {
+    els.encNoticiaPreview.innerHTML = `
+      ${noticia.imagem ? `<img src="${escapeHtml(noticia.imagem)}" alt="" onerror="this.remove()" />` : ""}
+      <div class="enc-prev-text">
+        <span>${escapeHtml(noticia.fonte || "")}</span>
+        <strong>${escapeHtml(noticia.titulo)}</strong>
+      </div>
+    `;
+  }
+  if (els.modalEncaminhar) els.modalEncaminhar.classList.remove("hidden");
+  await carregarDestinatariosEncaminhar("");
+}
+
+async function carregarDestinatariosEncaminhar(q = "") {
+  if (!els.encUsuariosLista) return;
+  try {
+    const lista = await apiRequest(`${API_SOCIAL}/usuarios?q=${encodeURIComponent(q || "")}`);
+    const ordenados = (Array.isArray(lista) ? lista : []).sort((a, b) => Number(b.seguindo) - Number(a.seguindo));
+    if (!ordenados.length) {
+      els.encUsuariosLista.innerHTML = `<div class="cat-empty" style="padding:12px 4px;">Nenhum outro usuário encontrado.</div>`;
+      return;
+    }
+    els.encUsuariosLista.innerHTML = "";
+    ordenados.forEach((u) => {
+      const row = document.createElement("div");
+      row.className = "enc-user-row";
+      row.innerHTML = `
+        <div class="social-user-left">
+          <div class="profile-avatar social-avatar">${renderAvatarHtml(u.nome, u.fotoUrl)}</div>
+          <div>
+            <strong class="social-user-name">${escapeHtml(u.nome)}</strong>
+            ${u.seguindo ? `<span class="enc-following-tag">Seguindo</span>` : ""}
+          </div>
+        </div>
+        <button class="btn-mini btn-enc-send" type="button">Enviar →</button>
+      `;
+      row.querySelector(".btn-enc-send").addEventListener("click", () => confirmarEncaminhamento(u));
+      els.encUsuariosLista.appendChild(row);
+    });
+  } catch {
+    els.encUsuariosLista.innerHTML = `<div class="cat-empty">Erro ao carregar usuários.</div>`;
+  }
+}
+
+async function confirmarEncaminhamento(destinatario) {
+  const n = state.noticiaEncaminhar;
+  if (!n) return;
+  const comentario = els.encComentario ? els.encComentario.value.trim() : "";
+  try {
+    await apiRequest(`${API_SOCIAL}/mensagens`, {
+      method: "POST",
+      body: JSON.stringify({
+        destinatarioId: destinatario.id,
+        texto: comentario,
+        noticiaTitulo: n.titulo || "",
+        noticiaLink: n.link || "",
+        noticiaImagem: n.imagem || "",
+        noticiaFonte: n.fonte || "",
+        noticiaCategoria: n.categoria || (state.newsCategoria === "jogos" ? "JOGOS" : "MERCADO"),
+      }),
+    });
+    fecharModais();
+    showToast(`Notícia encaminhada para ${destinatario.nome}!`, "success");
+    carregarConversasSocial();
+  } catch (err) {
+    showToast(`Erro ao encaminhar (${err.message})`, "error");
+  }
+}
+
+let _encBuscaTimer = null;
+if (els.encBuscaUsuario) {
+  els.encBuscaUsuario.addEventListener("input", (e) => {
+    clearTimeout(_encBuscaTimer);
+    _encBuscaTimer = setTimeout(() => carregarDestinatariosEncaminhar(e.target.value), 200);
+  });
 }
 
 verificarSessao();
