@@ -116,7 +116,6 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/", "/index.html", "/styles.css", "/app.js", "/favicon.ico",
                     "/manifest.json", "/sw.js", "/icon-nexus.svg", "/icon-192.png", "/icon-512.png",
-                    "/logo-nexus.png", "/logo-nk.png",
                     "/api/health", "/api/auth/**", "/oauth2/**", "/login/**", "/error"
                 ).permitAll()
                 .requestMatchers("/api/**").authenticated()
