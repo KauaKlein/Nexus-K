@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0d0f12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="NEXUS K" />
-  <title>NEXUS K — Central Inteligente</title>
+  <meta name="apple-mobile-web-app-title" content="Nexus K" />
+  <title>Nexus K</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3" />
   <link rel="icon" type="image/svg+xml" href="/icon-nexus.svg" />
@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=43" />
+  <link rel="stylesheet" href="/styles.css?v=45" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -67,7 +67,7 @@
 
         <div class="field-group">
           <label class="field-label" for="auth-email">E-mail</label>
-          <input id="auth-email" class="field-input" type="email" name="username" autocomplete="username" placeholder="seuemail@gmail.com" required />
+          <input id="auth-email" class="field-input" type="email" name="username" autocomplete="username" placeholder="Email address" required />
         </div>
 
         <div class="field-group">
@@ -595,25 +595,46 @@
             </div>
           </div>
 
-          <div class="kpi-grid">
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Usuários Cadastrados</span></div>
-              <strong id="admin-stat-total" class="kpi-value mono">0</strong>
-              <span class="kpi-sub">Contas registradas no sistema</span>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Administradores</span></div>
-              <strong id="admin-stat-admins" class="kpi-value mono">0</strong>
-              <span class="kpi-sub">Acesso total liberado</span>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Contas Padrão</span></div>
-              <strong id="admin-stat-padrao" class="kpi-value mono">0</strong>
-              <span class="kpi-sub">Permissões personalizadas abaixo</span>
-            </article>
+          <div class="admin-subtabs" role="tablist">
+            <button id="admin-tab-usuarios" class="admin-subtab-btn active" data-admin-tab="usuarios" type="button">Usuários</button>
+            <button id="admin-tab-logs" class="admin-subtab-btn" data-admin-tab="logs" type="button">Logs <span id="admin-logs-count" class="admin-logs-pill hidden">0</span></button>
           </div>
 
-          <div id="admin-usuarios-list" class="admin-users-list"></div>
+          <div id="admin-usuarios-panel">
+            <div class="kpi-grid">
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Usuários Cadastrados</span></div>
+                <strong id="admin-stat-total" class="kpi-value mono">0</strong>
+                <span class="kpi-sub">Contas registradas no sistema</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Administradores</span></div>
+                <strong id="admin-stat-admins" class="kpi-value mono">0</strong>
+                <span class="kpi-sub">Acesso total liberado</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Contas Padrão</span></div>
+                <strong id="admin-stat-padrao" class="kpi-value mono">0</strong>
+                <span class="kpi-sub">Permissões personalizadas abaixo</span>
+              </article>
+            </div>
+
+            <div id="admin-usuarios-list" class="admin-users-list"></div>
+          </div>
+
+          <div id="admin-logs-panel" class="hidden">
+            <div class="admin-logs-toolbar">
+              <div>
+                <h3 class="panel-subtitle" style="margin:0;">Exceptions &amp; Logs do Servidor</h3>
+                <p class="market-subtitle" style="margin:2px 0 0;">Erros 500 e falhas de requisições capturadas automaticamente</p>
+              </div>
+              <div class="financas-actions">
+                <button id="btn-admin-logs-recarregar" class="btn-mini" type="button">↻ Atualizar</button>
+                <button id="btn-admin-logs-limpar" class="btn-mini btn-mini-danger" type="button">Limpar logs</button>
+              </div>
+            </div>
+            <div id="admin-logs-list" class="admin-logs-list"></div>
+          </div>
         </section>
 
         <!-- ================= PERFIL & REDE SOCIAL (SEPARADO DO CHAT) ================= -->
@@ -1089,6 +1110,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=42"></script>
+  <script src="/app.js?v=43"></script>
 </body>
 </html>

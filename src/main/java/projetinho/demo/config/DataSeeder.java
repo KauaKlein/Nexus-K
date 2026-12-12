@@ -2,6 +2,7 @@ package projetinho.demo.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import projetinho.demo.entity.Carteira;
@@ -40,19 +41,28 @@ public class DataSeeder implements CommandLineRunner {
     private final CarteiraRepository carteiraRepository;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     public DataSeeder(ItemCadastradoRepository itemRepository,
                       CarteiraRepository carteiraRepository,
                       UsuarioRepository usuarioRepository,
-                      PasswordEncoder passwordEncoder) {
+                      PasswordEncoder passwordEncoder,
+                      JdbcTemplate jdbcTemplate) {
         this.itemRepository = itemRepository;
         this.carteiraRepository = carteiraRepository;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
     public void run(String... args) {
+        // 0. Garante que usuarios.foto_url seja TEXT no PostgreSQL (corrige erro 500 ao salvar foto base64)
+        try {
+            jdbcTemplate.execute("ALTER TABLE usuarios ALTER COLUMN foto_url TYPE TEXT");
+        } catch (Exception ignored) {
+        }
+
         // 1. Garante a conta do administrador (se configurada no .env / variáveis de ambiente)
         Usuario owner = null;
         if (ownerEmail != null && !ownerEmail.isBlank()) {

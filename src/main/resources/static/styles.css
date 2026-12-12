@@ -3063,7 +3063,7 @@ html, body {
 /* ================= POLIMENTO RESPONSIVO (Monitores, Tablets e Celulares) ================= */
 .main-scroll > section {
   width: 100%;
-  max-width: 2240px;
+  max-width: 1820px;
   margin-left: auto;
   margin-right: auto;
 }
@@ -6703,11 +6703,12 @@ body.privacy-mode #cart-meta-sub {
 
 @media (max-width: 640px) {
   .floating-chat {
-    left: 10px;
-    right: 10px;
-    bottom: 78px;
+    left: 18px;
+    right: 18px;
+    bottom: 80px;
     width: auto;
-    height: 62dvh;
+    height: 48dvh;
+    max-height: 390px;
     border-radius: 16px;
   }
 }
@@ -7110,6 +7111,160 @@ body.privacy-mode #cart-meta-sub {
   #acoes-view .tv-bottom-slot {
     height: 410px;
   }
+}
+
+/* ================= ADMIN LOGS & EXCEPTIONS ================= */
+.admin-subtabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.admin-subtab-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.admin-subtab-btn.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.admin-logs-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.22);
+  color: #f87171;
+}
+
+.admin-logs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.admin-logs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-log-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-log-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-log-status {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.admin-log-status.err-500 {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.admin-log-status.err-400 {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+.admin-log-route {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e5e7eb;
+}
+
+.admin-log-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.admin-log-msg {
+  font-size: 13px;
+  color: #f3f4f6;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.admin-log-type {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fda4af;
+}
+
+.admin-log-stack summary {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.admin-log-stack pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 12, 16, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.btn-mini-danger {
+  color: #f87171 !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+.btn-mini-danger:hover {
+  background: rgba(239, 68, 68, 0.16) !important;
 }
 
 

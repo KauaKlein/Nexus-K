@@ -5,7 +5,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import projetinho.demo.entity.LogErro;
 import projetinho.demo.entity.Usuario;
+import projetinho.demo.repository.LogErroRepository;
 import projetinho.demo.repository.UsuarioRepository;
 import projetinho.demo.security.AuthHelper;
 
@@ -21,13 +23,16 @@ public class AdminController {
     );
 
     private final UsuarioRepository usuarioRepository;
+    private final LogErroRepository logErroRepository;
     private final AuthHelper authHelper;
     private final PasswordEncoder passwordEncoder;
 
     public AdminController(UsuarioRepository usuarioRepository,
+                           LogErroRepository logErroRepository,
                            AuthHelper authHelper,
                            PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
+        this.logErroRepository = logErroRepository;
         this.authHelper = authHelper;
         this.passwordEncoder = passwordEncoder;
     }
@@ -125,6 +130,36 @@ public class AdminController {
         usuarioRepository.save(novo);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toAdminUserDto(novo));
+    }
+
+    @GetMapping("/logs")
+    public List<Map<String, Object>> listarLogs() {
+        exigirAdmin();
+        return logErroRepository.findTop100ByOrderByDataHoraDesc().stream()
+                .map(this::toLogDto)
+                .collect(Collectors.toList());
+    }
+
+    @DeleteMapping("/logs")
+    public ResponseEntity<Map<String, Object>> limparLogs() {
+        exigirAdmin();
+        long qtd = logErroRepository.count();
+        logErroRepository.deleteAll();
+        return ResponseEntity.ok(Map.of("ok", true, "removidos", qtd));
+    }
+
+    private Map<String, Object> toLogDto(LogErro l) {
+        Map<String, Object> dto = new LinkedHashMap<>();
+        dto.put("id", l.getId());
+        dto.put("dataHora", l.getDataHora() != null ? l.getDataHora().toString() : "");
+        dto.put("statusHttp", l.getStatusHttp() != null ? l.getStatusHttp() : 500);
+        dto.put("metodo", l.getMetodo() != null ? l.getMetodo() : "");
+        dto.put("rota", l.getRota() != null ? l.getRota() : "");
+        dto.put("usuarioEmail", l.getUsuarioEmail() != null ? l.getUsuarioEmail() : "");
+        dto.put("tipoExcecao", l.getTipoExcecao() != null ? l.getTipoExcecao() : "");
+        dto.put("mensagem", l.getMensagem() != null ? l.getMensagem() : "");
+        dto.put("stackResumo", l.getStackResumo() != null ? l.getStackResumo() : "");
+        return dto;
     }
 
     private Map<String, Object> toAdminUserDto(Usuario u) {

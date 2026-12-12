@@ -3824,4 +3824,85 @@ if (els.encBuscaUsuario) {
   });
 }
 
+// ================= ADMIN: SUB-ABAS (USUÁRIOS | LOGS & EXCEPTIONS) =================
+const adminUsuariosPanel = document.getElementById("admin-usuarios-panel");
+const adminLogsPanel = document.getElementById("admin-logs-panel");
+const adminLogsList = document.getElementById("admin-logs-list");
+const adminLogsCount = document.getElementById("admin-logs-count");
+const btnAdminLogsRecarregar = document.getElementById("btn-admin-logs-recarregar");
+const btnAdminLogsLimpar = document.getElementById("btn-admin-logs-limpar");
+
+function setAdminSubtab(tab) {
+  document.querySelectorAll(".admin-subtab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.adminTab === tab);
+  });
+  if (adminUsuariosPanel) adminUsuariosPanel.classList.toggle("hidden", tab !== "usuarios");
+  if (adminLogsPanel) adminLogsPanel.classList.toggle("hidden", tab !== "logs");
+  if (tab === "logs") carregarAdminLogs();
+}
+
+document.querySelectorAll(".admin-subtab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => setAdminSubtab(btn.dataset.adminTab));
+});
+
+async function carregarAdminLogs() {
+  if (!adminLogsList || !state.usuario || !state.usuario.admin) return;
+  try {
+    const logs = await apiRequest("/api/admin/logs");
+    const lista = Array.isArray(logs) ? logs : [];
+    if (adminLogsCount) {
+      adminLogsCount.textContent = String(lista.length);
+      adminLogsCount.classList.toggle("hidden", lista.length === 0);
+    }
+    if (lista.length === 0) {
+      adminLogsList.innerHTML = `<div class="cat-empty">Nenhuma exception registrada até agora. Tudo limpo!</div>`;
+      return;
+    }
+    adminLogsList.innerHTML = lista.map((l) => {
+      const code = Number(l.statusHttp || 500);
+      const cls = code >= 500 ? "err-500" : "err-400";
+      const dt = l.dataHora ? formatarHoraMsg(l.dataHora) : "";
+      return `
+        <article class="admin-log-card">
+          <div class="admin-log-head">
+            <div class="admin-log-left">
+              <span class="admin-log-status mono ${cls}">HTTP ${code}</span>
+              <span class="admin-log-route mono">${escapeHtml(l.metodo || "")} ${escapeHtml(l.rota || "")}</span>
+              <span class="admin-log-type mono">${escapeHtml(l.tipoExcecao || "")}</span>
+            </div>
+            <span class="admin-log-meta">${escapeHtml(l.usuarioEmail || "anônimo")} • ${escapeHtml(dt)}</span>
+          </div>
+          <div class="admin-log-msg">${escapeHtml(l.mensagem || "")}</div>
+          ${l.stackResumo ? `<details class="admin-log-stack"><summary>Ver stack trace</summary><pre class="mono">${escapeHtml(l.stackResumo)}</pre></details>` : ""}
+        </article>
+      `;
+    }).join("");
+  } catch (err) {
+    adminLogsList.innerHTML = `<div class="cat-empty">Erro ao carregar logs (${escapeHtml(err.message)}).</div>`;
+  }
+}
+
+if (btnAdminLogsRecarregar) {
+  btnAdminLogsRecarregar.addEventListener("click", () => carregarAdminLogs());
+}
+
+if (btnAdminLogsLimpar) {
+  btnAdminLogsLimpar.addEventListener("click", async () => {
+    const ok = await confirmarAcao({
+      titulo: "Limpar todos os logs?",
+      mensagem: "Todas as exceptions registradas serão apagadas do banco.",
+      confirmarTexto: "Limpar logs",
+      perigo: true,
+    });
+    if (!ok) return;
+    try {
+      await apiRequest("/api/admin/logs", { method: "DELETE" });
+      showToast("Logs limpos com sucesso.", "info");
+      carregarAdminLogs();
+    } catch (err) {
+      showToast(`Erro ao limpar logs (${err.message})`, "error");
+    }
+  });
+}
+
 verificarSessao();
