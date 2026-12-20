@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=53" />
+  <link rel="stylesheet" href="/styles.css?v=55" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -271,13 +271,7 @@
             <div class="market-chart-panel mercado-main-chart-card">
               <div class="market-panel-head">
                 <h3 class="panel-subtitle">Visão do Mercado</h3>
-                <div class="market-asset-tabs" role="tablist">
-                  <button class="asset-tab active" data-symbol="BMFBOVESPA:IBOV" type="button">Ibovespa</button>
-                  <button class="asset-tab" data-symbol="FX_IDC:USDBRL" type="button">Dólar</button>
-                  <button class="asset-tab" data-symbol="BINANCE:BTCUSDT" type="button">Bitcoin</button>
-                  <button class="asset-tab" data-symbol="BINANCE:ETHUSDT" type="button">Ethereum</button>
-                  <button class="asset-tab" data-symbol="BINANCE:SOLUSDT" type="button">Solana</button>
-                </div>
+                <div id="market-asset-tabs" class="market-asset-tabs" role="tablist"></div>
               </div>
               <div id="tv-main-chart" class="tv-main-slot tv-clean-slot"></div>
             </div>
@@ -299,17 +293,6 @@
 
               <div id="acoes-mini-grid" class="acoes-mini-grid mercado-watchlist-list"></div>
             </aside>
-          </div>
-
-          <!-- Mercados Globais & Commodities -->
-          <div class="market-bottom-grid">
-            <div class="market-chart-panel">
-              <div class="market-panel-head">
-                <h3 class="panel-subtitle">Mercados Globais &amp; Commodities</h3>
-                <span class="rotina-template-badge">Bolsas • Moedas • Cripto</span>
-              </div>
-              <div id="tv-market-overview" class="tv-bottom-slot"></div>
-            </div>
           </div>
         </section>
 
@@ -1602,6 +1585,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=51" defer></script>
+  <script src="/app.js?v=52" defer></script>
 </body>
 </html>

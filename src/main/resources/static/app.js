@@ -2249,62 +2249,28 @@ function initMercadoWidgets() {
   // 3 Cards Nativos Bold (Dólar, Ibovespa, Bitcoin — sem iframes pesados)
   carregarCardsNativosDashboard();
 
-  renderMainChart(state.chartSymbol);
+  renderMarketAssetTabs();
+  const symInicial = state.acoes && state.acoes.length > 0 ? state.acoes[0].symbol : state.chartSymbol;
+  renderMainChart(symInicial);
+}
 
-  // Mercados Globais & Commodities
-  if (els.tvMarketOverview) {
-    mountTradingViewWidget(
-      els.tvMarketOverview,
-      "https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js",
-      {
-        colorTheme: "dark",
-        dateRange: "1M",
-        showChart: true,
-        locale: "br",
-        width: "100%",
-        height: "100%",
-        isTransparent: true,
-        showSymbolLogo: true,
-        showFloatingTooltip: true,
-        plotLineColorGrowing: "rgba(52, 211, 153, 1)",
-        plotLineColorFalling: "rgba(248, 113, 113, 1)",
-        belowLineFillColorGrowing: "rgba(52, 211, 153, 0.12)",
-        belowLineFillColorFalling: "rgba(248, 113, 113, 0.12)",
-        tabs: [
-          {
-            title: "Índices",
-            symbols: [
-              { s: "BMFBOVESPA:IBOV", d: "Ibovespa" },
-              { s: "FOREXCOM:SPXUSD", d: "S&P 500" },
-              { s: "FOREXCOM:NSXUSD", d: "Nasdaq 100" },
-              { s: "FOREXCOM:DJI", d: "Dow Jones" },
-              { s: "INDEX:NKY", d: "Nikkei 225" },
-            ],
-          },
-          {
-            title: "Moedas & Ouro",
-            symbols: [
-              { s: "FX_IDC:USDBRL", d: "Dólar / Real" },
-              { s: "FX_IDC:EURBRL", d: "Euro / Real" },
-              { s: "TVC:GOLD", d: "Ouro" },
-              { s: "TVC:UKOIL", d: "Petróleo Brent" },
-              { s: "TVC:DXY", d: "Índice Dólar (DXY)" },
-            ],
-          },
-          {
-            title: "Cripto",
-            symbols: [
-              { s: "BINANCE:BTCUSDT", d: "Bitcoin" },
-              { s: "BINANCE:ETHUSDT", d: "Ethereum" },
-              { s: "BINANCE:SOLUSDT", d: "Solana" },
-              { s: "BINANCE:BNBUSDT", d: "BNB" },
-              { s: "BINANCE:XRPUSDT", d: "XRP" },
-            ],
-          },
-        ],
-      }
-    );
-  }
+function renderMarketAssetTabs() {
+  const wrap = document.getElementById("market-asset-tabs");
+  if (!wrap) return;
+  const lista = Array.isArray(state.acoes) && state.acoes.length > 0
+    ? state.acoes.map((a) => ({ symbol: a.symbol, label: a.ticker || a.nome || a.symbol }))
+    : [{ symbol: "BMFBOVESPA:IBOV", label: "Ibovespa" }];
+
+  wrap.innerHTML = "";
+  lista.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `asset-tab${state.chartSymbol === item.symbol ? " active" : ""}`;
+    btn.dataset.symbol = item.symbol;
+    btn.textContent = item.label;
+    btn.addEventListener("click", () => renderMainChart(item.symbol, item.label));
+    wrap.appendChild(btn);
+  });
 }
 
 function renderMainChart(symbol, customLabel) {
@@ -2438,7 +2404,7 @@ function renderNoticiasMercadoList(noticias, cat = activeMarketNewsCat) {
 }
 
 async function carregarNoticiasPorCategoria(cat) {
-  const cacheKey = `noticias_v4_${cat}`;
+  const cacheKey = `noticias_v5_${cat}`;
   const cached = lerCache(cacheKey);
   if (Array.isArray(cached) && cached.length > 0) {
     if (cat === "jogos") renderNoticiasJogosHome(cached);
@@ -2614,6 +2580,7 @@ function renderAcoesView(force = false) {
   }
   state.acoesInicializado = true;
   renderAcoesMiniGrid();
+  renderMarketAssetTabs();
 }
 
 const acoesCotacoesCache = {};

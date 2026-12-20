@@ -242,23 +242,22 @@ public class MercadoController {
         List<String[]> feeds = switch (cat) {
             case "jogos" -> List.of(
                     new String[]{"https://br.ign.com/feed.xml", "IGN Brasil"},
-                    new String[]{"https://www.eurogamer.pt/feed/news", "Eurogamer"},
-                    new String[]{"https://news.google.com/rss/search?q=(playstation+OR+xbox+OR+steam+OR+jogos+lan%C3%A7amento)+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Games"}
+                    new String[]{"https://www.eurogamer.pt/feed/news", "Eurogamer"}
             );
             case "economia" -> List.of(
-                    new String[]{"https://www.infomoney.com.br/economia/feed/", "InfoMoney Economia"},
-                    new String[]{"https://www.infomoney.com.br/mercados/feed/", "InfoMoney"},
-                    new String[]{"https://news.google.com/rss/search?q=(IPCA+OR+infla%C3%A7%C3%A3o+OR+Selic+OR+Copom+OR+%22Banco+Central%22+OR+d%C3%B3lar+OR+c%C3%A2mbio+OR+PIB)+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Economia"}
+                    new String[]{"https://g1.globo.com/rss/g1/economia/", "G1 Economia"},
+                    new String[]{"https://exame.com/feed/", "Exame"},
+                    new String[]{"https://rss.uol.com.br/feed/economia.xml", "UOL Economia"}
             );
             case "negocios" -> List.of(
-                    new String[]{"https://www.infomoney.com.br/business/feed/", "InfoMoney Business"},
-                    new String[]{"https://www.infomoney.com.br/mercados/feed/", "InfoMoney"},
-                    new String[]{"https://news.google.com/rss/search?q=(empresas+OR+varejo+OR+tecnologia+OR+startups+OR+empreendedorismo+OR+balan%C3%A7o+trimestral)+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Negócios"}
+                    new String[]{"https://exame.com/feed/", "Exame"},
+                    new String[]{"https://g1.globo.com/rss/g1/economia/", "G1 Negócios"},
+                    new String[]{"https://rss.uol.com.br/feed/economia.xml", "UOL Economia"}
             );
             default -> List.of( // investimentos
-                    new String[]{"https://www.infomoney.com.br/onde-investir/feed/", "InfoMoney"},
-                    new String[]{"https://www.infomoney.com.br/mercados/feed/", "InfoMoney Mercados"},
-                    new String[]{"https://news.google.com/rss/search?q=(Ibovespa+OR+B3+OR+%22bolsa+de+valores%22+OR+%22renda+fixa%22+OR+FIIs+OR+dividendos+OR+bitcoin+OR+criptomoedas)+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Investimentos"}
+                    new String[]{"https://exame.com/feed/", "Exame Invest"},
+                    new String[]{"https://g1.globo.com/rss/g1/economia/", "G1 Mercados"},
+                    new String[]{"https://rss.uol.com.br/feed/economia.xml", "UOL Economia"}
             );
         };
 
@@ -270,20 +269,31 @@ public class MercadoController {
                 }))
                 .toList();
 
-        List<Map<String, String>> resultado = new ArrayList<>();
+        List<Map<String, String>> comFoto = new ArrayList<>();
+        List<Map<String, String>> semFoto = new ArrayList<>();
         Set<String> titulosVistos = new HashSet<>();
 
         for (CompletableFuture<List<Map<String, String>>> f : tarefas) {
             try {
                 for (Map<String, String> item : f.join()) {
-                    if (resultado.size() >= MAX_NOTICIAS) break;
                     String chave = item.getOrDefault("titulo", "").toLowerCase();
                     if (titulosVistos.add(chave)) {
-                        resultado.add(item);
+                        String img = item.getOrDefault("imagem", "");
+                        if (img != null && !img.isBlank()) comFoto.add(item);
+                        else semFoto.add(item);
                     }
                 }
             } catch (Exception ignored) {
             }
+        }
+
+        List<Map<String, String>> resultado = new ArrayList<>(comFoto);
+        for (Map<String, String> item : semFoto) {
+            if (resultado.size() >= MAX_NOTICIAS) break;
+            resultado.add(item);
+        }
+        if (resultado.size() > MAX_NOTICIAS) {
+            resultado = new ArrayList<>(resultado.subList(0, MAX_NOTICIAS));
         }
 
         if (!resultado.isEmpty()) {
@@ -299,7 +309,7 @@ public class MercadoController {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .timeout(Duration.ofSeconds(4))
-                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) NexusK/4.5")
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
                     .GET()
                     .build();
 
