@@ -19,14 +19,14 @@ const MODULOS_SISTEMA = [
 ];
 
 const METODOLOGIA_CARTEIRA = [
-  { key: "ACOES_BR", label: "Ações BR", metaPct: 50, cor: "#4A7C59" },
-  { key: "TESOURO_CDI", label: "Tesouro / CDI", metaPct: 25, cor: "#4B6B8A" },
-  { key: "STOCKS_EUA", label: "Stocks EUA", metaPct: 15, cor: "#7C6F9F" },
-  { key: "CRIPTO", label: "Cripto", metaPct: 8, cor: "#B5945B" },
-  { key: "FIIS", label: "FIIs", metaPct: 2, cor: "#8A94A6" },
+  { key: "ACOES_BR", label: "Ações BR", metaPct: 50, cor: "#38BDF8" },
+  { key: "TESOURO_CDI", label: "Tesouro / CDI", metaPct: 25, cor: "#10B981" },
+  { key: "STOCKS_EUA", label: "Stocks EUA", metaPct: 15, cor: "#818CF8" },
+  { key: "CRIPTO", label: "Cripto", metaPct: 8, cor: "#F59E0B" },
+  { key: "FIIS", label: "FIIs", metaPct: 2, cor: "#2DD4BF" },
 ];
 
-const DONUT_PALETTE = ["#4A7C59", "#4B6B8A", "#7C6F9F", "#B5945B", "#8A94A6", "#64748B", "#78716C", "#526D82"];
+const DONUT_PALETTE = ["#38BDF8", "#10B981", "#818CF8", "#F59E0B", "#2DD4BF", "#60A5FA", "#A78BFA", "#34D399"];
 
 const state = {
   usuario: null,
@@ -50,6 +50,7 @@ const state = {
   cartFiltro: "todos",
   cartSort: "maior-total",
   cartClassesAbertas: new Set(),
+  cartAtivosAbertos: new Set(),
   aporteMensal: 0,
   metaPatrimonio: 100000,
   rotinas: [],
@@ -337,13 +338,12 @@ const els = {
   modalApi: document.getElementById("modal-api"),
   formJogo: document.getElementById("form-jogo"),
   inputId: document.getElementById("input-id"),
-  inputIdLote: document.getElementById("input-id-lote"),
   inputNome: document.getElementById("input-nome"),
+  inputSituacao: document.getElementById("input-situacao"),
+  situacaoChegandoHint: document.getElementById("situacao-chegando-hint"),
   inputValorPago: document.getElementById("input-valor-pago"),
   inputValorVenda: document.getElementById("input-valor-venda"),
   groupValorVenda: document.getElementById("group-valor-venda"),
-  inputStatus: document.getElementById("input-status"),
-  labelStatusText: document.getElementById("label-status-text"),
   inputImg: document.getElementById("input-img"),
   // Admin
   adminView: document.getElementById("admin-view"),
@@ -473,7 +473,7 @@ function renderSvgDonut(container, segments, centerTop, centerBottom) {
 // ================= PERMISSÕES & NAVEGAÇÃO (DOCK INFERIOR) =================
 function temPermissao(nav) {
   if (!state.usuario) return false;
-  if (nav === "perfil") return true;
+  if (nav === "perfil" || nav === "notas" || nav === "ia") return true;
   if (nav === "admin") return Boolean(state.usuario.admin);
   if (state.usuario.admin) return true;
   const perms = Array.isArray(state.usuario.permissoes) ? state.usuario.permissoes : ["dashboard"];
@@ -492,7 +492,7 @@ function aplicarPermissoesUI(user) {
     const nav = btn.dataset.nav;
     if (nav === "admin") {
       btn.classList.toggle("hidden", !isAdmin);
-    } else if (nav === "perfil") {
+    } else if (nav === "perfil" || nav === "notas") {
       btn.classList.remove("hidden");
     } else {
       btn.classList.toggle("hidden", !perms.includes(nav));
@@ -505,6 +505,7 @@ const tabFreshness = {
   acoes: 0,
   carteira: 0,
   catalogo: 0,
+  notas: 0,
   perfil: 0,
   admin: 0,
 };
@@ -529,10 +530,15 @@ function aplicarNavegacao(nav) {
   if (els.rotinasView) els.rotinasView.classList.toggle("hidden", true);
   if (els.comparadorView) els.comparadorView.classList.toggle("hidden", true);
   if (els.perfilView) els.perfilView.classList.toggle("hidden", destino !== "perfil");
+  const notasViewEl = document.getElementById("notas-view");
+  if (notasViewEl) notasViewEl.classList.toggle("hidden", destino !== "notas");
+  const iaViewEl = document.getElementById("ia-view");
+  if (iaViewEl) iaViewEl.classList.toggle("hidden", destino !== "ia");
+  const btnTopbarIa = document.getElementById("btn-topbar-ia");
+  if (btnTopbarIa) btnTopbarIa.classList.toggle("active", destino === "ia");
   els.heroSection.classList.toggle("hidden", destino !== "catalogo");
-  els.catalogSection.classList.toggle("hidden", destino !== "catalogo");
+  els.catalogSection.classList.toggle("hidden", destino !== "catalogo" || state.catSubtab === "biblioteca");
   els.adminView.classList.toggle("hidden", destino !== "admin");
-  els.btnNovoJogo.classList.toggle("hidden", destino !== "catalogo");
 
   const agora = Date.now();
   if (destino === "dashboard") {
@@ -547,16 +553,26 @@ function aplicarNavegacao(nav) {
       renderAcoesView(false);
     }
   } else if (destino === "carteira") {
+    aplicarCarteiraSubtab(state.cartSubtab || "investimentos");
     renderCarteira();
     if (agora - tabFreshness.carteira > 90 * 1000) {
       tabFreshness.carteira = agora;
       carregarCarteira(true);
+      carregarAssinaturas();
+    }
+  } else if (destino === "notas") {
+    renderNotas();
+    if (agora - tabFreshness.notas > 60 * 1000) {
+      tabFreshness.notas = agora;
+      carregarNotas();
     }
   } else if (destino === "catalogo") {
+    aplicarCatalogoSubtab(state.catSubtab || "estoque");
     renderTudoCatalogo();
     if (agora - tabFreshness.catalogo > 120 * 1000) {
       tabFreshness.catalogo = agora;
       carregarItens();
+      carregarBibliotecaJogos();
     }
   } else if (destino === "perfil") {
     if (agora - tabFreshness.perfil > 60 * 1000) {
@@ -937,7 +953,6 @@ async function carregarCarteira(comCotacao = true) {
   }
   renderCarteira();
   atualizarResumoDashboard();
-  carregarMovimentacoesCarteira();
 }
 
 function renderCarteira() {
@@ -1041,12 +1056,13 @@ function renderCarteira() {
     const iniciais = String(a.ticker || "AT").slice(0, 4);
 
     const card = document.createElement("article");
-    card.className = `ativo-card ativo-card-pro${bateuMeta ? " meta-atingida" : ""}`;
+    const aberto = state.cartAtivosAbertos.has(a.id);
+    card.className = `ativo-card ativo-card-clean${bateuMeta ? " meta-atingida" : ""}${aberto ? " is-expanded" : ""}`;
     const posClass = lucroAtivo >= 0 ? "positive" : "negative";
     const sinalPct = varPct >= 0 ? "+" : "";
     const sinalVal = lucroAtivo >= 0 ? "+" : "";
     card.innerHTML = `
-      <div class="ativo-pro-head">
+      <div class="ativo-clean-head" role="button" tabindex="0" aria-expanded="${aberto}" title="Clique para ver detalhes e ações">
         <div class="ativo-pro-id">
           <div class="ativo-logo ativo-pro-logo">
             ${logo ? `<img src="${escapeHtml(logo)}" alt="${escapeHtml(a.ticker)}" onerror="this.remove();" />` : ""}
@@ -1057,81 +1073,95 @@ function renderCarteira() {
             <span class="ativo-pro-name">${escapeHtml(a.nome || a.ticker)}</span>
           </div>
         </div>
-        <div class="ativo-pro-value-col">
-          <strong class="ativo-pro-total mono ativo-total-val">${formatarMoeda(totalAtivo)}</strong>
-          <span class="ativo-pro-pill mono ${posClass}">${sinalPct}${varPct.toFixed(1)}%</span>
+        <div class="ativo-clean-right">
+          <div class="ativo-pro-value-col">
+            <strong class="ativo-pro-total mono ativo-total-val">${formatarMoeda(totalAtivo)}</strong>
+            <span class="ativo-pro-pill mono ${posClass}">${sinalPct}${varPct.toFixed(1)}%</span>
+          </div>
+          <span class="ativo-clean-chevron" aria-hidden="true">▾</span>
         </div>
       </div>
 
       ${bateuMeta ? `
-        <div class="ativo-meta-alert">
+        <div class="ativo-meta-alert" style="margin-top:8px;">
           <span>🔔 META ATINGIDA (${formatarMoeda(a.precoTeto)})</span>
           <span>${escapeHtml(a.acaoMeta || "VENDER")}</span>
         </div>
       ` : ""}
 
-      <div class="ativo-pro-metrics">
-        <div class="ativo-pro-metric">
-          <span>Preço Médio</span>
-          <strong class="mono ativo-metric-val">${formatarMoeda(pm)}</strong>
-        </div>
-        <div class="ativo-pro-metric">
-          <span>${a.cotacaoAoVivo ? '<i class="live-mini-dot"></i>Cotação' : "Valor Atual"}</span>
-          <strong class="mono ativo-metric-val">${formatarMoeda(atual)}</strong>
-        </div>
-        <div class="ativo-pro-metric">
-          <span>Qtd</span>
-          <strong class="mono">${formatarQtd(qtd)}</strong>
-        </div>
-      </div>
-
-      <div class="ativo-pro-pnl-row">
-        <span class="ativo-pro-pnl-label">Resultado</span>
-        <strong class="mono ativo-lucro-val ${posClass}">${sinalVal}${formatarMoeda(lucroAtivo)}</strong>
-      </div>
-
-      ${temTeto ? `
-        <div class="alocacao-row">
-          <div class="alocacao-row-head" style="font-size:11.5px;">
-            <span style="color:var(--text-muted);">Preço teto (${escapeHtml(a.acaoMeta || "VENDER")})</span>
-            <span class="mono">${formatarMoeda(a.precoTeto)} (${pctAteTeto.toFixed(0)}%)</span>
+      <div class="ativo-clean-drawer${aberto ? "" : " hidden"}">
+        <div class="ativo-clean-stats">
+          <div class="ativo-clean-stat">
+            <span>Qtd</span>
+            <strong class="mono">${formatarQtd(qtd)}</strong>
           </div>
-          <div class="cat-bar-track">
-            <div class="cat-bar-fill" style="width:${pctAteTeto.toFixed(0)}%;background:${bateuMeta ? "var(--gold)" : "#6b7280"};"></div>
+          <div class="ativo-clean-stat">
+            <span>PM</span>
+            <strong class="mono">${formatarMoeda(pm)}</strong>
+          </div>
+          <div class="ativo-clean-stat">
+            <span>${a.cotacaoAoVivo ? '<i class="live-mini-dot"></i>Atual' : "Atual"}</span>
+            <strong class="mono">${formatarMoeda(atual)}</strong>
+          </div>
+          <div class="ativo-clean-stat">
+            <span>Lucro</span>
+            <strong class="mono ${posClass}">${sinalVal}${formatarMoeda(lucroAtivo)}</strong>
           </div>
         </div>
-      ` : ""}
 
-      <div class="ativo-pro-footer">
-        <button class="ativo-btn-launch btn-ativo-aporte" type="button">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span>Lançamento</span>
-        </button>
-        <div class="ativo-pro-icon-actions">
-          <button class="ativo-icon-btn btn-ativo-edit" type="button" title="Editar ativo" aria-label="Editar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"></path>
-              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        ${temTeto ? `
+          <div class="ativo-clean-teto">
+            <span>Teto (${escapeHtml(a.acaoMeta || "VENDER")}): <strong class="mono">${formatarMoeda(a.precoTeto)}</strong> (${pctAteTeto.toFixed(0)}%)</span>
+            <div class="cat-bar-track" style="height:4px;">
+              <div class="cat-bar-fill" style="width:${pctAteTeto.toFixed(0)}%;background:${bateuMeta ? "var(--gold)" : "#38BDF8"};"></div>
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="ativo-clean-actions">
+          <button class="ativo-btn-launch btn-ativo-aporte" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
+            <span>Lançamento</span>
           </button>
-          <button class="ativo-icon-btn danger btn-ativo-del" type="button" title="Remover ativo" aria-label="Remover">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"></polyline>
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-              <path d="M10 11v6"></path>
-              <path d="M14 11v6"></path>
-            </svg>
-          </button>
+          <div class="ativo-pro-icon-actions">
+            <button class="ativo-icon-btn btn-ativo-edit" type="button" title="Editar ativo" aria-label="Editar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+            <button class="ativo-icon-btn danger btn-ativo-del" type="button" title="Remover ativo" aria-label="Remover">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     `;
 
-    card.querySelector(".btn-ativo-aporte").addEventListener("click", () => abrirModalAporteAtivo(a));
-    card.querySelector(".btn-ativo-edit").addEventListener("click", () => abrirModalAtivo(a));
-    card.querySelector(".btn-ativo-del").addEventListener("click", () => excluirAtivo(a));
+    const headEl = card.querySelector(".ativo-clean-head");
+    const drawerEl = card.querySelector(".ativo-clean-drawer");
+    const toggleCard = () => {
+      const nowOpen = drawerEl.classList.toggle("hidden") === false;
+      card.classList.toggle("is-expanded", nowOpen);
+      headEl.setAttribute("aria-expanded", String(nowOpen));
+      if (nowOpen) state.cartAtivosAbertos.add(a.id);
+      else state.cartAtivosAbertos.delete(a.id);
+    };
+    headEl.addEventListener("click", toggleCard);
+    headEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCard(); }
+    });
+    card.querySelector(".btn-ativo-aporte").addEventListener("click", (e) => { e.stopPropagation(); abrirModalAporteAtivo(a); });
+    card.querySelector(".btn-ativo-edit").addEventListener("click", (e) => { e.stopPropagation(); abrirModalAtivo(a); });
+    card.querySelector(".btn-ativo-del").addEventListener("click", (e) => { e.stopPropagation(); excluirAtivo(a); });
     return card;
   };
 
@@ -1193,9 +1223,6 @@ function renderCarteira() {
     const todasAbertas = METODOLOGIA_CARTEIRA.every((m) => state.cartClassesAbertas.has(m.key));
     els.btnCartToggleAll.textContent = todasAbertas ? "Recolher tudo" : "Expandir tudo";
   }
-
-  renderEvolucaoPatrimonial(total, investido);
-  renderMovimentacoesCarteira();
 }
 
 // ================= EVOLUÇÃO PATRIMONIAL + EXTRATO & PROVENTOS + BACKUP =================
@@ -2366,6 +2393,22 @@ function renderHeroNoticia(n) {
   }
 }
 
+const NEWS_PAGE_SIZE = 4;
+let activeMarketNewsCat = "investimentos";
+const newsPool = { jogos: [], investimentos: [], economia: [], negocios: [] };
+const newsOffset = { jogos: 0, investimentos: 0, economia: 0, negocios: 0 };
+
+function pegarLoteNoticias(lista, offset, qtd) {
+  if (!Array.isArray(lista) || lista.length === 0) return [];
+  const total = lista.length;
+  const out = [];
+  const count = Math.min(qtd, total);
+  for (let i = 0; i < count; i++) {
+    out.push(lista[(offset + i) % total]);
+  }
+  return out;
+}
+
 function renderNoticiasJogosHome(noticias) {
   const grid = document.getElementById("home-news-jogos");
   if (!grid) return;
@@ -2373,46 +2416,71 @@ function renderNoticiasJogosHome(noticias) {
     grid.innerHTML = `<div class="cat-empty">Nenhuma notícia de jogos encontrada agora.</div>`;
     return;
   }
+  newsPool.jogos = noticias;
   renderHeroNoticia(noticias[0]);
+  const restante = noticias.length > 1 ? noticias.slice(1) : noticias;
+  const lote = pegarLoteNoticias(restante, newsOffset.jogos, NEWS_PAGE_SIZE);
   grid.innerHTML = "";
-  noticias.slice(1, 15).forEach((n) => grid.appendChild(criarCardNoticiaEditorial(n, true)));
+  lote.forEach((n) => grid.appendChild(criarCardNoticiaEditorial(n, true)));
 }
 
-function renderNoticiasMercadoList(noticias) {
+function renderNoticiasMercadoList(noticias, cat = activeMarketNewsCat) {
   if (!els.marketNewsList) return;
+  if (cat !== activeMarketNewsCat) return;
   if (!Array.isArray(noticias) || noticias.length === 0) {
-    els.marketNewsList.innerHTML = `<div class="cat-empty">Nenhuma notícia do mercado encontrada agora.</div>`;
+    els.marketNewsList.innerHTML = `<div class="cat-empty">Nenhuma notícia encontrada nesta categoria agora.</div>`;
     return;
   }
+  newsPool[cat] = noticias;
+  const lote = pegarLoteNoticias(noticias, newsOffset[cat] || 0, NEWS_PAGE_SIZE);
   els.marketNewsList.innerHTML = "";
-  noticias.slice(0, 15).forEach((n) => els.marketNewsList.appendChild(criarCardNoticiaEditorial(n, false)));
+  lote.forEach((n) => els.marketNewsList.appendChild(criarCardNoticiaEditorial(n, false)));
 }
 
 async function carregarNoticiasPorCategoria(cat) {
-  const cacheKey = `noticias_v3_${cat}`;
+  const cacheKey = `noticias_v4_${cat}`;
   const cached = lerCache(cacheKey);
   if (Array.isArray(cached) && cached.length > 0) {
     if (cat === "jogos") renderNoticiasJogosHome(cached);
-    else renderNoticiasMercadoList(cached);
+    else renderNoticiasMercadoList(cached, cat);
   }
   try {
     const noticias = await apiRequest(`${API_MERCADO_NOTICIAS}?categoria=${encodeURIComponent(cat)}`);
     if (Array.isArray(noticias) && noticias.length > 0) {
       salvarCache(cacheKey, noticias.slice(0, 15));
       if (cat === "jogos") renderNoticiasJogosHome(noticias.slice(0, 15));
-      else renderNoticiasMercadoList(noticias.slice(0, 15));
+      else renderNoticiasMercadoList(noticias.slice(0, 15), cat);
     }
   } catch {
   }
 }
 
-document.querySelectorAll(".news-carousel-arrow").forEach((btn) => {
+function rotacionarNoticiasHome(cat) {
+  const pool = newsPool[cat] || [];
+  const base = cat === "jogos" && pool.length > 1 ? pool.slice(1) : pool;
+  if (base.length <= NEWS_PAGE_SIZE) {
+    carregarNoticiasPorCategoria(cat);
+    return;
+  }
+  newsOffset[cat] = ((newsOffset[cat] || 0) + NEWS_PAGE_SIZE) % base.length;
+  if (cat === "jogos") renderNoticiasJogosHome(pool);
+  else renderNoticiasMercadoList(pool, cat);
+  if (newsOffset[cat] === 0) {
+    carregarNoticiasPorCategoria(cat);
+  }
+}
+
+document.querySelectorAll(".home-news-tab").forEach((btn) => {
   btn.addEventListener("click", () => {
-    const track = document.getElementById(btn.dataset.carouselTarget);
-    if (!track) return;
-    const dir = Number(btn.dataset.dir) || 1;
-    const step = Math.max(260, Math.round(track.clientWidth * 0.78));
-    track.scrollBy({ left: dir * step, behavior: "smooth" });
+    const cat = btn.dataset.marketCat || "investimentos";
+    activeMarketNewsCat = cat;
+    document.querySelectorAll(".home-news-tab").forEach((b) => b.classList.toggle("active", b === btn));
+    if (newsPool[cat] && newsPool[cat].length > 0) {
+      renderNoticiasMercadoList(newsPool[cat], cat);
+    } else if (els.marketNewsList) {
+      els.marketNewsList.innerHTML = `<div class="cat-empty">Carregando notícias de ${escapeHtml(btn.textContent)}...</div>`;
+    }
+    carregarNoticiasPorCategoria(cat);
   });
 });
 
@@ -2424,7 +2492,7 @@ setInterval(() => {
 async function carregarNoticiasMercado() {
   await Promise.all([
     carregarNoticiasPorCategoria("jogos"),
-    carregarNoticiasPorCategoria("mercado"),
+    carregarNoticiasPorCategoria(activeMarketNewsCat),
   ]);
 }
 
@@ -2437,8 +2505,8 @@ document.querySelectorAll("[data-go-nav]").forEach((btn) => {
   });
 });
 const btnReloadJogos = document.getElementById("btn-reload-news-jogos");
-if (btnReloadJogos) btnReloadJogos.addEventListener("click", () => carregarNoticiasPorCategoria("jogos"));
-if (els.btnReloadNews) els.btnReloadNews.addEventListener("click", () => carregarNoticiasPorCategoria("mercado"));
+if (btnReloadJogos) btnReloadJogos.addEventListener("click", () => rotacionarNoticiasHome("jogos"));
+if (els.btnReloadNews) els.btnReloadNews.addEventListener("click", () => rotacionarNoticiasHome(activeMarketNewsCat));
 
 // ================= MINHAS AÇÕES =================
 const CATALOGO_ACOES = [
@@ -2742,7 +2810,25 @@ els.formAcaoCustom.addEventListener("submit", (e) => {
   els.acaoCustomTicker.value = "";
 });
 
-// ================= CATÁLOGO 2027 (/api/jogos) =================
+// ================= CATÁLOGO (/api/jogos) =================
+function resolverSituacaoItem(item) {
+  const raw = String(item && item.situacao ? item.situacao : "").trim().toUpperCase();
+  if (raw === "VENDIDO" || raw === "CHEGANDO" || raw === "ESTOQUE") return raw;
+  return item && item.status ? "VENDIDO" : "ESTOQUE";
+}
+
+function rotuloSituacaoItem(sit) {
+  if (sit === "VENDIDO") return "Vendido";
+  if (sit === "CHEGANDO") return "Está chegando";
+  return "Em estoque";
+}
+
+function classeSituacaoItem(sit) {
+  if (sit === "VENDIDO") return "sold";
+  if (sit === "CHEGANDO") return "incoming";
+  return "stock";
+}
+
 function resolverCapa(imgUrl) {
   if (!imgUrl) return null;
   const steamMatch = imgUrl.match(/\/steam\/apps\/(\d+)\//i);
@@ -2765,12 +2851,17 @@ async function carregarItens() {
 }
 
 function renderTudoCatalogo() {
-  const totalItens = state.itens.length;
-  const vendidos = state.itens.filter((i) => Boolean(i.status));
-  const estoque = state.itens.filter((i) => !i.status);
-  const totalPago = state.itens.reduce((acc, i) => acc + (Number(i.valorPago) || 0), 0);
+  // Itens marcados como "CHEGANDO" ficam FORA da contabilidade até irem para Estoque ou Vendido
+  const chegando = state.itens.filter((i) => resolverSituacaoItem(i) === "CHEGANDO");
+  const contabeis = state.itens.filter((i) => resolverSituacaoItem(i) !== "CHEGANDO");
+  const vendidos = contabeis.filter((i) => resolverSituacaoItem(i) === "VENDIDO");
+  const estoque = contabeis.filter((i) => resolverSituacaoItem(i) === "ESTOQUE");
+
+  const totalPago = contabeis.reduce((acc, i) => acc + (Number(i.valorPago) || 0), 0);
   const faturamento = vendidos.reduce((acc, i) => acc + (Number(i.valorVenda) || 0), 0);
-  const lucroTotal = state.itens.filter((i) => i.valorVenda != null && i.valorVenda !== "").reduce((acc, i) => acc + ((Number(i.valorVenda) || 0) - (Number(i.valorPago) || 0)), 0);
+  const lucroTotal = vendidos
+    .filter((i) => i.valorVenda != null && i.valorVenda !== "")
+    .reduce((acc, i) => acc + ((Number(i.valorVenda) || 0) - (Number(i.valorPago) || 0)), 0);
   const faltaRecuperar = Math.max(0, totalPago - faturamento);
   const pctRecuperado = totalPago > 0 ? Math.min(100, (faturamento / totalPago) * 100) : 0;
   const margemMedia = faturamento > 0 ? (lucroTotal / faturamento) * 100 : 0;
@@ -2778,7 +2869,7 @@ function renderTudoCatalogo() {
   els.recoveryFill.style.width = `${pctRecuperado.toFixed(1)}%`;
   els.statRecoveryPct.textContent = `${pctRecuperado.toFixed(1)}%`;
   els.statRecoverySub.textContent = faltaRecuperar > 0 ? `Falta recuperar ${formatarMoeda(faltaRecuperar)}` : "100% recuperado!";
-  els.statTotalJogosSub.textContent = `${totalItens} itens • ${estoque.length} em estoque`;
+  els.statTotalJogosSub.textContent = `${contabeis.length} contabilizados • ${estoque.length} em estoque${chegando.length > 0 ? ` • ${chegando.length} chegando` : ""}`;
   els.statSoldSub.textContent = `${vendidos.length} vendas concluídas`;
   els.statFaltaSub.textContent = `Margem média de ${margemMedia.toFixed(1)}%`;
   els.statTotalPreco.textContent = formatarMoeda(totalPago);
@@ -2788,10 +2879,12 @@ function renderTudoCatalogo() {
 
   const termo = state.activeNav === "catalogo" ? state.busca.trim().toLowerCase() : "";
   const lista = state.itens.filter((item) => {
-    if (state.filtroTab === "estoque" && item.status) return false;
-    if (state.filtroTab === "vendidos" && !item.status) return false;
+    const sit = resolverSituacaoItem(item);
+    if (state.filtroTab === "estoque" && sit !== "ESTOQUE") return false;
+    if (state.filtroTab === "chegando" && sit !== "CHEGANDO") return false;
+    if (state.filtroTab === "vendidos" && sit !== "VENDIDO") return false;
     if (!termo) return true;
-    return String(item.nome ?? "").toLowerCase().includes(termo) || String(item.idLote ?? "").toLowerCase().includes(termo);
+    return String(item.nome ?? "").toLowerCase().includes(termo);
   });
 
   els.tableCount.textContent = `${lista.length} item(ns)`;
@@ -2806,10 +2899,10 @@ function renderTudoCatalogo() {
       const vv = Number(item.valorVenda) || 0;
       const temVenda = vv > 0;
       const lucro = temVenda ? vv - vp : null;
-      const vendido = Boolean(item.status);
+      const sit = resolverSituacaoItem(item);
       const capa = item.img ? resolverCapa(String(item.img).trim()) : null;
       const card = document.createElement("article");
-      card.className = `game-card game-card-pro${capa ? "" : " no-cover"}`;
+      card.className = `game-card game-card-pro${capa ? "" : " no-cover"}${sit === "CHEGANDO" ? " is-incoming" : ""}`;
       card.innerHTML = `
         ${capa ? `
           <div class="game-card-cover game-card-cover-clean">
@@ -2819,8 +2912,8 @@ function renderTudoCatalogo() {
         <div class="game-card-body">
           <div class="game-pro-top">
             <h4 class="game-card-title">${escapeHtml(item.nome)}</h4>
-            <button class="game-status-pill ${vendido ? "sold" : "stock"}" type="button" title="Alternar status">
-              ${vendido ? "Vendido" : "Estoque"}
+            <button class="game-status-pill ${classeSituacaoItem(sit)}" type="button" title="Clique para mudar situação">
+              ${rotuloSituacaoItem(sit)}
             </button>
           </div>
           <div class="game-pro-metrics">
@@ -2834,9 +2927,11 @@ function renderTudoCatalogo() {
             </div>
           </div>
           <div class="game-pro-footer">
-            ${temVenda
-              ? `<span class="game-profit-badge mono ${lucro >= 0 ? "positive" : "negative"}">${lucro > 0 ? "+" : ""}${formatarMoeda(lucro)}</span>`
-              : `<span class="game-profit-muted">Aguardando venda</span>`}
+            ${sit === "CHEGANDO"
+              ? `<span class="game-profit-muted game-incoming-note">Fora da contabilidade</span>`
+              : temVenda
+                ? `<span class="game-profit-badge mono ${lucro >= 0 ? "positive" : "negative"}">${lucro > 0 ? "+" : ""}${formatarMoeda(lucro)}</span>`
+                : `<span class="game-profit-muted">Aguardando venda</span>`}
             <div class="ativo-pro-icon-actions">
               <button class="ativo-icon-btn btn-edit" type="button" title="Editar item" aria-label="Editar">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2856,7 +2951,10 @@ function renderTudoCatalogo() {
           </div>
         </div>
       `;
-      card.querySelector(".game-status-pill").addEventListener("click", () => alternarStatus(item, !vendido));
+      card.querySelector(".game-status-pill").addEventListener("click", () => {
+        const prox = sit === "CHEGANDO" ? "ESTOQUE" : sit === "ESTOQUE" ? "VENDIDO" : "ESTOQUE";
+        alterarSituacaoItem(item, prox);
+      });
       card.querySelector(".btn-edit").addEventListener("click", () => abrirEdicao(item));
       card.querySelector(".btn-delete").addEventListener("click", () => excluirItem(item));
       els.cardsGrid.appendChild(card);
@@ -2865,21 +2963,26 @@ function renderTudoCatalogo() {
     els.jogosBody.innerHTML = "";
     lista.forEach((item) => {
       const vp = Number(item.valorPago) || 0;
-      const temVenda = item.valorVenda != null && item.valorVenda !== "";
+      const temVenda = item.valorVenda != null && item.valorVenda !== "" && Number(item.valorVenda) > 0;
       const vv = temVenda ? Number(item.valorVenda) : null;
       const lucro = temVenda ? vv - vp : null;
-      const vendido = Boolean(item.status);
+      const sit = resolverSituacaoItem(item);
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td class="col-lote"><span class="lote-badge mono">#${escapeHtml(item.idLote ?? "-")}</span></td>
         <td class="col-nome">${escapeHtml(item.nome)}</td>
         <td class="col-money mono">${formatarMoeda(vp)}</td>
         <td class="col-money mono">${temVenda ? formatarMoeda(vv) : "—"}</td>
-        <td class="col-money">${temVenda ? `<span class="profit-pill mono ${lucro >= 0 ? "positive" : "negative"}">${formatarMoeda(lucro)}</span>` : "—"}</td>
-        <td class="col-status"><label class="status-toggle ${vendido ? "sold" : "stock"}"><input type="checkbox" ${vendido ? "checked" : ""} /><span>${vendido ? "Vendido" : "Estoque"}</span></label></td>
+        <td class="col-money">${sit === "CHEGANDO" ? '<span class="game-profit-muted">Fora</span>' : temVenda ? `<span class="profit-pill mono ${lucro >= 0 ? "positive" : "negative"}">${formatarMoeda(lucro)}</span>` : "—"}</td>
+        <td class="col-status">
+          <select class="table-situacao-select ${classeSituacaoItem(sit)}" aria-label="Situação">
+            <option value="ESTOQUE"${sit === "ESTOQUE" ? " selected" : ""}>Em estoque</option>
+            <option value="CHEGANDO"${sit === "CHEGANDO" ? " selected" : ""}>Está chegando</option>
+            <option value="VENDIDO"${sit === "VENDIDO" ? " selected" : ""}>Vendido</option>
+          </select>
+        </td>
         <td class="col-actions"><div class="actions-cell"><button class="btn-mini btn-edit" type="button">Editar</button><button class="btn-mini danger btn-delete" type="button">✕</button></div></td>
       `;
-      tr.querySelector(".status-toggle input").addEventListener("change", (e) => alternarStatus(item, e.target.checked));
+      tr.querySelector(".table-situacao-select").addEventListener("change", (e) => alterarSituacaoItem(item, e.target.value));
       tr.querySelector(".btn-edit").addEventListener("click", () => abrirEdicao(item));
       tr.querySelector(".btn-delete").addEventListener("click", () => excluirItem(item));
       els.jogosBody.appendChild(tr);
@@ -2887,37 +2990,47 @@ function renderTudoCatalogo() {
   }
 }
 
+function atualizarCamposModalSituacao() {
+  if (!els.inputSituacao) return;
+  const sit = els.inputSituacao.value;
+  if (els.groupValorVenda) {
+    els.groupValorVenda.classList.toggle("hidden", sit !== "VENDIDO");
+  }
+  if (els.situacaoChegandoHint) {
+    els.situacaoChegandoHint.classList.toggle("hidden", sit !== "CHEGANDO");
+  }
+}
+
 function abrirCriacao() {
-  els.modalJogoTitle.textContent = "Novo Item (2027)";
+  els.modalJogoTitle.textContent = "Novo Item";
   els.inputId.value = "";
-  els.inputIdLote.value = "1";
   els.inputNome.value = "";
   els.inputValorPago.value = "";
   els.inputValorVenda.value = "";
-  els.inputStatus.checked = false;
+  if (els.inputSituacao) els.inputSituacao.value = "ESTOQUE";
   els.inputImg.value = "";
-  els.groupValorVenda.classList.add("hidden");
-  els.labelStatusText.textContent = "Em estoque";
+  atualizarCamposModalSituacao();
   els.modalJogo.classList.remove("hidden");
 }
 
 function abrirEdicao(item) {
   els.modalJogoTitle.textContent = "Editar Item";
   els.inputId.value = item.id ?? "";
-  els.inputIdLote.value = item.idLote ?? "";
   els.inputNome.value = item.nome ?? "";
   els.inputValorPago.value = item.valorPago ?? "";
   els.inputValorVenda.value = item.valorVenda ?? "";
-  els.inputStatus.checked = Boolean(item.status);
+  if (els.inputSituacao) els.inputSituacao.value = resolverSituacaoItem(item);
   els.inputImg.value = item.img ?? "";
-  els.groupValorVenda.classList.remove("hidden");
-  els.labelStatusText.textContent = item.status ? "Vendido" : "Em estoque";
+  atualizarCamposModalSituacao();
   els.modalJogo.classList.remove("hidden");
 }
 
-async function alternarStatus(item, novoStatus) {
+async function alterarSituacaoItem(item, novaSituacao) {
   try {
-    await apiRequest(`${API_URL}/${item.id}`, { method: "PUT", body: JSON.stringify({ ...item, status: novoStatus }) });
+    await apiRequest(`${API_URL}/${item.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ ...item, situacao: novaSituacao, status: novaSituacao === "VENDIDO" }),
+    });
     await carregarItens();
   } catch (err) {
     showToast(`Erro (${err.message})`, "error");
@@ -2927,7 +3040,7 @@ async function alternarStatus(item, novoStatus) {
 async function excluirItem(item) {
   const ok = await confirmarAcao({
     titulo: "Excluir item?",
-    mensagem: `"${item.nome}" será removido do Catálogo 2027.`,
+    mensagem: `"${item.nome}" será removido do Catálogo.`,
     textoConfirmar: "Excluir",
   });
   if (!ok) return;
@@ -2941,14 +3054,14 @@ async function excluirItem(item) {
 
 els.btnLimparCatalogo.addEventListener("click", async () => {
   const ok = await confirmarAcao({
-    titulo: "Limpar Catálogo 2027?",
-    mensagem: "Todos os itens cadastrados no catálogo serão apagados para começar a planilha limpa.",
+    titulo: "Limpar Catálogo?",
+    mensagem: "Todos os itens cadastrados no catálogo serão apagados.",
     textoConfirmar: "Limpar tudo",
   });
   if (!ok) return;
   try {
     await apiRequest(`${API_URL}/limpar`, { method: "DELETE" });
-    showToast("Catálogo limpo! Pronto para 2027.", "success");
+    showToast("Catálogo limpo com sucesso.", "success");
     await carregarItens();
   } catch (err) {
     showToast(`Erro ao limpar (${err.message})`, "error");
@@ -2965,17 +3078,20 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 els.btnViewGrid.addEventListener("click", () => { state.viewMode = "grid"; els.btnViewGrid.classList.add("active"); els.btnViewTable.classList.remove("active"); renderTudoCatalogo(); });
 els.btnViewTable.addEventListener("click", () => { state.viewMode = "table"; els.btnViewTable.classList.add("active"); els.btnViewGrid.classList.remove("active"); renderTudoCatalogo(); });
 els.btnNovoJogo.addEventListener("click", abrirCriacao);
-els.inputStatus.addEventListener("change", () => { els.labelStatusText.textContent = els.inputStatus.checked ? "Vendido" : "Em estoque"; });
+if (els.inputSituacao) {
+  els.inputSituacao.addEventListener("change", atualizarCamposModalSituacao);
+}
 els.formJogo.addEventListener("submit", async (e) => {
   e.preventDefault();
   const id = els.inputId.value.trim();
+  const sit = els.inputSituacao ? els.inputSituacao.value : "ESTOQUE";
   const rawVenda = els.inputValorVenda.value.trim();
   const payload = {
-    idLote: Number(els.inputIdLote.value),
     nome: els.inputNome.value.trim(),
     valorPago: Number(els.inputValorPago.value),
-    valorVenda: id && rawVenda !== "" ? Number(rawVenda) : null,
-    status: els.inputStatus.checked,
+    valorVenda: sit === "VENDIDO" && rawVenda !== "" ? Number(rawVenda) : null,
+    situacao: sit,
+    status: sit === "VENDIDO",
     img: els.inputImg.value.trim(),
   };
   try {
@@ -3086,11 +3202,18 @@ els.formAdminUsuario.addEventListener("submit", async (e) => {
 
 // ================= MODAIS, PERFIL & AUTENTICAÇÃO =================
 function fecharModais() {
-  [els.modalJogo, els.modalAcao, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio, els.modalPerfilFoto, els.modalEncaminhar].forEach((m) => m && m.classList.add("hidden"));
+  const extras = [
+    document.getElementById("modal-bib-jogo"),
+    document.getElementById("modal-bib-sorteio"),
+    document.getElementById("modal-assinatura"),
+    document.getElementById("modal-nota"),
+    document.getElementById("modal-ia-print"),
+  ];
+  [els.modalJogo, els.modalAcao, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio, els.modalPerfilFoto, els.modalEncaminhar, ...extras].forEach((m) => m && m.classList.add("hidden"));
 }
 
 document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", fecharModais));
-[els.modalJogo, els.modalAcao, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio, els.modalPerfilFoto, els.modalEncaminhar].forEach((m) => {
+[els.modalJogo, els.modalAcao, els.modalAdminUsuario, els.modalAtivo, els.modalAporteAtivo, els.modalMetaPatrimonio, els.modalPerfilFoto, els.modalEncaminhar, document.getElementById("modal-bib-jogo"), document.getElementById("modal-bib-sorteio"), document.getElementById("modal-assinatura"), document.getElementById("modal-nota"), document.getElementById("modal-ia-print")].forEach((m) => {
   if (m) m.addEventListener("click", (e) => { if (e.target === m) fecharModais(); });
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharModais(); });
@@ -3148,11 +3271,15 @@ function renderPreviewFotoPerfil(url) {
   }
 }
 
+function abrirModalPerfilFoto() {
+  perfilFotoPendente = (state.usuario && state.usuario.fotoUrl) || "";
+  renderPreviewFotoPerfil(perfilFotoPendente);
+  if (els.modalPerfilFoto) els.modalPerfilFoto.classList.remove("hidden");
+}
+
 if (els.btnPerfilFoto) {
   els.btnPerfilFoto.addEventListener("click", () => {
-    perfilFotoPendente = (state.usuario && state.usuario.fotoUrl) || "";
-    renderPreviewFotoPerfil(perfilFotoPendente);
-    if (els.modalPerfilFoto) els.modalPerfilFoto.classList.remove("hidden");
+    aplicarNavegacao("perfil");
   });
 }
 
@@ -3286,26 +3413,9 @@ els.formAuth.addEventListener("submit", async (e) => {
   }
 });
 
-// ================= MODO PRIVACIDADE + PWA =================
-function aplicarModoPrivacidade(ativo) {
-  document.body.classList.toggle("privacy-mode", Boolean(ativo));
-  if (els.btnPrivacyToggle) els.btnPrivacyToggle.classList.toggle("active", Boolean(ativo));
-  if (els.iconEyeOpen) els.iconEyeOpen.classList.toggle("hidden", Boolean(ativo));
-  if (els.iconEyeClosed) els.iconEyeClosed.classList.toggle("hidden", !ativo);
-}
-
-try {
-  aplicarModoPrivacidade(localStorage.getItem("nexus_k_privacy") === "1");
-} catch {}
-
-if (els.btnPrivacyToggle) {
-  els.btnPrivacyToggle.addEventListener("click", () => {
-    const novoEstado = !document.body.classList.contains("privacy-mode");
-    aplicarModoPrivacidade(novoEstado);
-    try { localStorage.setItem("nexus_k_privacy", novoEstado ? "1" : "0"); } catch {}
-    showToast(novoEstado ? "Modo privacidade ativado." : "Valores visíveis novamente.", "info");
-  });
-}
+// ================= PWA (Modo Privacidade removido) =================
+document.body.classList.remove("privacy-mode");
+try { localStorage.removeItem("nexus_k_privacy"); } catch {}
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -3398,8 +3508,8 @@ if (btnNotificacoes) {
 
 if (fchatBtnClose) fchatBtnClose.addEventListener("click", fecharFloatingChat);
 if (fchatBtnBack) fchatBtnBack.addEventListener("click", mostrarListaFloatingChat);
-if (btnPerfilTrocarFoto && els.btnPerfilFoto) {
-  btnPerfilTrocarFoto.addEventListener("click", () => els.btnPerfilFoto.click());
+if (btnPerfilTrocarFoto) {
+  btnPerfilTrocarFoto.addEventListener("click", () => abrirModalPerfilFoto());
 }
 
 // Poll silencioso a cada 30s (apenas quando a aba está visível) para atualizar o sino de notificações
@@ -3430,8 +3540,8 @@ async function carregarPerfilSocial() {
   }
 }
 
-if (els.perfilBigAvatarBtn && els.btnPerfilFoto) {
-  els.perfilBigAvatarBtn.addEventListener("click", () => els.btnPerfilFoto.click());
+if (els.perfilBigAvatarBtn) {
+  els.perfilBigAvatarBtn.addEventListener("click", () => abrirModalPerfilFoto());
 }
 
 function setPerfilSubtab(tab) {
@@ -3901,6 +4011,1187 @@ if (btnAdminLogsLimpar) {
       carregarAdminLogs();
     } catch (err) {
       showToast(`Erro ao limpar logs (${err.message})`, "error");
+    }
+  });
+}
+
+// ================= MINHA BIBLIOTECA DE JOGOS + "ESCOLHA MEU PRÓXIMO JOGO" =================
+const API_BIBLIOTECA = "/api/biblioteca";
+state.catSubtab = "estoque";
+state.bibJogos = [];
+state.bibFiltroStatus = "TODOS";
+state.bibFiltroPlataforma = "TODAS";
+state.bibFiltroGenero = "TODOS";
+let bibUltimoSorteado = null;
+
+const bibEls = {
+  estoqueTopActions: document.getElementById("estoque-top-actions"),
+  bibTopActions: document.getElementById("bib-top-actions"),
+  estoqueKpisWrap: document.getElementById("estoque-kpis-wrap"),
+  bibPanel: document.getElementById("biblioteca-panel"),
+  catalogoMainSub: document.getElementById("catalogo-main-sub"),
+  bibTabCount: document.getElementById("bib-tab-count"),
+  statTotal: document.getElementById("bib-stat-total"),
+  statFila: document.getElementById("bib-stat-fila"),
+  statZerados: document.getElementById("bib-stat-zerados"),
+  statPlatinados: document.getElementById("bib-stat-platinados"),
+  statHoras: document.getElementById("bib-stat-horas"),
+  statNota: document.getElementById("bib-stat-nota"),
+  statAvaliados: document.getElementById("bib-stat-avaliados"),
+  filterPlat: document.getElementById("bib-filter-plataforma"),
+  filterGen: document.getElementById("bib-filter-genero"),
+  countLabel: document.getElementById("bib-count-label"),
+  emptyState: document.getElementById("bib-empty-state"),
+  cardsGrid: document.getElementById("bib-cards-grid"),
+  btnNovo: document.getElementById("btn-bib-novo"),
+  btnSortear: document.getElementById("btn-bib-sortear"),
+  modalJogo: document.getElementById("modal-bib-jogo"),
+  modalTitle: document.getElementById("modal-bib-title"),
+  formJogo: document.getElementById("form-bib-jogo"),
+  inId: document.getElementById("bib-input-id"),
+  inNome: document.getElementById("bib-input-nome"),
+  inStatus: document.getElementById("bib-input-status"),
+  inPlat: document.getElementById("bib-input-plataforma"),
+  inGen: document.getElementById("bib-input-genero"),
+  inDur: document.getElementById("bib-input-duracao"),
+  inHoras: document.getElementById("bib-input-horas"),
+  inNota: document.getElementById("bib-input-nota"),
+  inImg: document.getElementById("bib-input-img"),
+  modalSorteio: document.getElementById("modal-bib-sorteio"),
+  sortPlat: document.getElementById("sorteio-plataforma"),
+  sortGen: document.getElementById("sorteio-genero"),
+  sortDur: document.getElementById("sorteio-duracao"),
+  sortRes: document.getElementById("bib-sorteio-resultado"),
+  btnRodar: document.getElementById("btn-sorteio-rodar"),
+  btnComecar: document.getElementById("btn-sorteio-comecar"),
+};
+
+function aplicarCatalogoSubtab(sub) {
+  state.catSubtab = sub === "biblioteca" ? "biblioteca" : "estoque";
+  const isBib = state.catSubtab === "biblioteca";
+  document.querySelectorAll(".cat-subtab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.catSubtab === state.catSubtab);
+  });
+  if (bibEls.estoqueTopActions) bibEls.estoqueTopActions.classList.toggle("hidden", isBib);
+  if (bibEls.bibTopActions) bibEls.bibTopActions.classList.toggle("hidden", !isBib);
+  if (bibEls.estoqueKpisWrap) bibEls.estoqueKpisWrap.classList.toggle("hidden", isBib);
+  if (bibEls.bibPanel) bibEls.bibPanel.classList.toggle("hidden", !isBib);
+  if (state.activeNav === "catalogo" && els.catalogSection) {
+    els.catalogSection.classList.toggle("hidden", isBib);
+  }
+  if (bibEls.catalogoMainSub) {
+    bibEls.catalogoMainSub.textContent = isBib
+      ? "Sua biblioteca pessoal: jogos zerados, jogando, fila de desejos, horas e notas"
+      : "Controle de itens em estoque, a caminho e vendas concluídas";
+  }
+  if (isBib) {
+    renderBibliotecaJogos();
+    if (state.bibJogos.length === 0) carregarBibliotecaJogos();
+  }
+}
+
+document.querySelectorAll(".cat-subtab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => aplicarCatalogoSubtab(btn.dataset.catSubtab));
+});
+
+function metaStatusBib(st) {
+  switch (String(st || "").toUpperCase()) {
+    case "JOGANDO": return { label: "Jogando", cls: "jogando" };
+    case "ZERADO": return { label: "Zerado", cls: "zerado" };
+    case "PLATINADO": return { label: "Platinado", cls: "platinado" };
+    default: return { label: "Quero Jogar", cls: "quero" };
+  }
+}
+
+function labelDuracaoBib(d) {
+  if (d === "CURTO") return "< 10h";
+  if (d === "LONGO") return "30h+";
+  return "10–30h";
+}
+
+async function carregarBibliotecaJogos() {
+  try {
+    const dados = await apiRequest(API_BIBLIOTECA);
+    state.bibJogos = Array.isArray(dados) ? dados : [];
+  } catch {
+    state.bibJogos = [];
+  }
+  renderBibliotecaJogos();
+}
+
+function renderBibliotecaJogos() {
+  const todos = state.bibJogos || [];
+  if (bibEls.bibTabCount) {
+    bibEls.bibTabCount.textContent = String(todos.length);
+    bibEls.bibTabCount.classList.toggle("hidden", todos.length === 0);
+  }
+  if (!bibEls.cardsGrid) return;
+
+  const quero = todos.filter((j) => j.status === "QUERO_JOGAR").length;
+  const jogando = todos.filter((j) => j.status === "JOGANDO").length;
+  const platinados = todos.filter((j) => j.status === "PLATINADO").length;
+  const zerados = todos.filter((j) => j.status === "ZERADO" || j.status === "PLATINADO").length;
+  const horasTotais = todos.reduce((s, j) => s + (Number(j.horasJogadas) || 0), 0);
+  const avaliados = todos.filter((j) => j.nota != null && j.nota !== "");
+  const mediaNota = avaliados.length > 0
+    ? avaliados.reduce((s, j) => s + Number(j.nota), 0) / avaliados.length
+    : null;
+
+  if (bibEls.statTotal) bibEls.statTotal.textContent = String(todos.length);
+  if (bibEls.statFila) bibEls.statFila.textContent = `${quero} quero jogar • ${jogando} jogando`;
+  if (bibEls.statZerados) bibEls.statZerados.textContent = String(zerados);
+  if (bibEls.statPlatinados) bibEls.statPlatinados.textContent = `${platinados} platinado(s)`;
+  if (bibEls.statHoras) bibEls.statHoras.textContent = `${horasTotais % 1 === 0 ? horasTotais.toFixed(0) : horasTotais.toFixed(1)}h`;
+  if (bibEls.statNota) bibEls.statNota.textContent = mediaNota != null ? `${mediaNota.toFixed(1)} / 10` : "—";
+  if (bibEls.statAvaliados) bibEls.statAvaliados.textContent = `${avaliados.length} avaliado(s)`;
+
+  const filtrados = todos.filter((j) => {
+    if (state.bibFiltroStatus !== "TODOS" && j.status !== state.bibFiltroStatus) return false;
+    if (state.bibFiltroPlataforma !== "TODAS" && j.plataforma !== state.bibFiltroPlataforma) return false;
+    if (state.bibFiltroGenero !== "TODOS" && j.genero !== state.bibFiltroGenero) return false;
+    return true;
+  });
+
+  if (bibEls.countLabel) bibEls.countLabel.textContent = `${filtrados.length} jogo(s)`;
+  if (bibEls.emptyState) bibEls.emptyState.classList.toggle("hidden", filtrados.length > 0);
+  bibEls.cardsGrid.classList.toggle("hidden", filtrados.length === 0);
+  bibEls.cardsGrid.innerHTML = "";
+
+  filtrados.forEach((j) => {
+    const meta = metaStatusBib(j.status);
+    const capa = j.img ? resolverCapa(String(j.img).trim()) : null;
+    const horas = Number(j.horasJogadas) || 0;
+    const temNota = j.nota != null && j.nota !== "";
+    const card = document.createElement("article");
+    card.className = `game-card game-card-pro${capa ? "" : " no-cover"}`;
+    card.innerHTML = `
+      ${capa ? `
+        <div class="game-card-cover game-card-cover-clean">
+          <img class="${capa.portrait ? "portrait-cover" : ""}" src="${escapeHtml(capa.src)}" alt="" loading="lazy" onerror="this.parentElement.remove()" />
+        </div>
+      ` : ""}
+      <div class="game-card-body">
+        <div class="game-pro-top">
+          <h4 class="game-card-title">${escapeHtml(j.nome)}</h4>
+          <button class="bib-status-pill ${meta.cls}" type="button" title="Clique para avançar status">${meta.label}</button>
+        </div>
+        <div class="bib-tags-row">
+          <span class="bib-tag">${escapeHtml(j.plataforma || "PS5")}</span>
+          <span class="bib-tag">${escapeHtml(j.genero || "Ação")}</span>
+          <span class="bib-tag">${labelDuracaoBib(j.duracao)}</span>
+        </div>
+        <div class="bib-meta-row">
+          <span class="mono">${horas > 0 ? `${horas}h jogadas` : "0h"}</span>
+          <span class="mono ${temNota ? "bib-rating" : ""}">${temNota ? `★ ${Number(j.nota).toFixed(1)}` : "Sem nota"}</span>
+        </div>
+        <div class="game-pro-footer" style="margin-top:8px;">
+          <span class="game-profit-muted">${j.concluidoEm ? `Concluído em ${formatarDataBr(j.concluidoEm)}` : (j.status === "JOGANDO" ? "Em andamento" : "Na fila")}</span>
+          <div class="ativo-pro-icon-actions">
+            <button class="ativo-icon-btn btn-bib-edit" type="button" title="Editar jogo" aria-label="Editar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+            <button class="ativo-icon-btn danger btn-bib-del" type="button" title="Excluir jogo" aria-label="Excluir">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    card.querySelector(".bib-status-pill").addEventListener("click", async () => {
+      const ordem = ["QUERO_JOGAR", "JOGANDO", "ZERADO", "PLATINADO"];
+      const prox = ordem[(ordem.indexOf(j.status) + 1) % ordem.length];
+      try {
+        await apiRequest(`${API_BIBLIOTECA}/${j.id}`, {
+          method: "PUT",
+          body: JSON.stringify({ ...j, status: prox }),
+        });
+        await carregarBibliotecaJogos();
+      } catch (err) {
+        showToast(`Erro ao atualizar status (${err.message})`, "error");
+      }
+    });
+    card.querySelector(".btn-bib-edit").addEventListener("click", () => abrirModalBibJogo(j));
+    card.querySelector(".btn-bib-del").addEventListener("click", async () => {
+      const ok = await confirmarAcao({
+        titulo: "Remover da biblioteca?",
+        mensagem: `"${j.nome}" será removido da sua Biblioteca.`,
+        textoConfirmar: "Remover",
+      });
+      if (!ok) return;
+      try {
+        await apiRequest(`${API_BIBLIOTECA}/${j.id}`, { method: "DELETE" });
+        await carregarBibliotecaJogos();
+      } catch (err) {
+        showToast(`Erro ao remover (${err.message})`, "error");
+      }
+    });
+    bibEls.cardsGrid.appendChild(card);
+  });
+}
+
+function abrirModalBibJogo(jogo = null) {
+  if (!bibEls.modalJogo) return;
+  bibEls.modalTitle.textContent = jogo ? "Editar Jogo" : "Adicionar Jogo";
+  bibEls.inId.value = jogo ? (jogo.id ?? "") : "";
+  bibEls.inNome.value = jogo ? (jogo.nome ?? "") : "";
+  bibEls.inStatus.value = jogo ? (jogo.status || "QUERO_JOGAR") : "QUERO_JOGAR";
+  bibEls.inPlat.value = jogo ? (jogo.plataforma || "PS5") : "PS5";
+  bibEls.inGen.value = jogo ? (jogo.genero || "Ação / Aventura") : "Ação / Aventura";
+  bibEls.inDur.value = jogo ? (jogo.duracao || "MEDIO") : "MEDIO";
+  bibEls.inHoras.value = jogo && jogo.horasJogadas != null ? jogo.horasJogadas : "";
+  bibEls.inNota.value = jogo && jogo.nota != null ? jogo.nota : "";
+  bibEls.inImg.value = jogo ? (jogo.img ?? "") : "";
+  bibEls.modalJogo.classList.remove("hidden");
+}
+
+if (bibEls.btnNovo) bibEls.btnNovo.addEventListener("click", () => abrirModalBibJogo(null));
+
+if (bibEls.formJogo) {
+  bibEls.formJogo.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = bibEls.inId.value.trim();
+    const rawNota = bibEls.inNota.value.trim();
+    const payload = {
+      nome: bibEls.inNome.value.trim(),
+      status: bibEls.inStatus.value,
+      plataforma: bibEls.inPlat.value,
+      genero: bibEls.inGen.value,
+      duracao: bibEls.inDur.value,
+      horasJogadas: bibEls.inHoras.value.trim() !== "" ? Number(bibEls.inHoras.value) : 0,
+      nota: rawNota !== "" ? Number(rawNota) : null,
+      img: bibEls.inImg.value.trim(),
+    };
+    try {
+      await apiRequest(id ? `${API_BIBLIOTECA}/${id}` : API_BIBLIOTECA, {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+      fecharModais();
+      await carregarBibliotecaJogos();
+      showToast(id ? "Jogo atualizado!" : "Jogo adicionado à biblioteca!", "success");
+    } catch (err) {
+      showToast(`Erro ao salvar (${err.message})`, "error");
+    }
+  });
+}
+
+document.querySelectorAll(".bib-filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.bibFiltroStatus = btn.dataset.bibStatus;
+    document.querySelectorAll(".bib-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderBibliotecaJogos();
+  });
+});
+if (bibEls.filterPlat) {
+  bibEls.filterPlat.addEventListener("change", () => { state.bibFiltroPlataforma = bibEls.filterPlat.value; renderBibliotecaJogos(); });
+}
+if (bibEls.filterGen) {
+  bibEls.filterGen.addEventListener("change", () => { state.bibFiltroGenero = bibEls.filterGen.value; renderBibliotecaJogos(); });
+}
+
+// 🎲 Sorteador "Escolha meu próximo jogo"
+function rodarSorteioProximoJogo() {
+  if (!bibEls.sortRes) return;
+  const plat = bibEls.sortPlat ? bibEls.sortPlat.value : "TODAS";
+  const gen = bibEls.sortGen ? bibEls.sortGen.value : "TODOS";
+  const dur = bibEls.sortDur ? bibEls.sortDur.value : "TODAS";
+
+  const candidatos = (state.bibJogos || []).filter((j) => {
+    if (j.status !== "QUERO_JOGAR") return false;
+    if (plat !== "TODAS" && j.plataforma !== plat) return false;
+    if (gen !== "TODOS" && j.genero !== gen) return false;
+    if (dur !== "TODAS" && j.duracao !== dur) return false;
+    return true;
+  });
+
+  if (candidatos.length === 0) {
+    bibUltimoSorteado = null;
+    if (bibEls.btnComecar) bibEls.btnComecar.classList.add("hidden");
+    bibEls.sortRes.innerHTML = `<span class="bib-sorteio-placeholder">Nenhum jogo em <strong>"Quero Jogar"</strong> combina com esses filtros.</span>`;
+    return;
+  }
+
+  let pool = candidatos;
+  if (candidatos.length > 1 && bibUltimoSorteado) {
+    pool = candidatos.filter((c) => c.id !== bibUltimoSorteado.id);
+  }
+  const escolhido = pool[Math.floor(Math.random() * pool.length)];
+  bibUltimoSorteado = escolhido;
+
+  const capa = escolhido.img ? resolverCapa(String(escolhido.img).trim()) : null;
+  bibEls.sortRes.innerHTML = `
+    <div class="bib-sorteio-winner">
+      ${capa ? `<img src="${escapeHtml(capa.src)}" alt="" onerror="this.remove()" />` : ""}
+      <div class="bib-sorteio-winner-info">
+        <span class="bib-sorteio-kicker">Seu próximo jogo (${candidatos.length} opção${candidatos.length > 1 ? "ões" : ""})</span>
+        <h3>${escapeHtml(escolhido.nome)}</h3>
+        <div class="bib-tags-row">
+          <span class="bib-tag">${escapeHtml(escolhido.plataforma || "PS5")}</span>
+          <span class="bib-tag">${escapeHtml(escolhido.genero || "Ação")}</span>
+          <span class="bib-tag">${labelDuracaoBib(escolhido.duracao)}</span>
+        </div>
+      </div>
+    </div>
+  `;
+  if (bibEls.btnComecar) bibEls.btnComecar.classList.remove("hidden");
+}
+
+if (bibEls.btnSortear) {
+  bibEls.btnSortear.addEventListener("click", () => {
+    bibUltimoSorteado = null;
+    if (bibEls.btnComecar) bibEls.btnComecar.classList.add("hidden");
+    if (bibEls.sortRes) bibEls.sortRes.innerHTML = `<span class="bib-sorteio-placeholder">Escolha os filtros (opcional) e clique em <strong>🎲 Sortear jogo</strong>!</span>`;
+    if (bibEls.modalSorteio) bibEls.modalSorteio.classList.remove("hidden");
+  });
+}
+
+if (bibEls.btnRodar) bibEls.btnRodar.addEventListener("click", rodarSorteioProximoJogo);
+
+if (bibEls.btnComecar) {
+  bibEls.btnComecar.addEventListener("click", async () => {
+    if (!bibUltimoSorteado) return;
+    try {
+      await apiRequest(`${API_BIBLIOTECA}/${bibUltimoSorteado.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ ...bibUltimoSorteado, status: "JOGANDO" }),
+      });
+      fecharModais();
+      await carregarBibliotecaJogos();
+      showToast(`Bom jogo! "${bibUltimoSorteado.nome}" movido para Jogando.`, "success");
+    } catch (err) {
+      showToast(`Erro (${err.message})`, "error");
+    }
+  });
+}
+
+// ================= CONTROLE DE ASSINATURAS (/api/assinaturas) =================
+const API_ASSINATURAS = "/api/assinaturas";
+state.cartSubtab = "investimentos";
+state.assinaturas = [];
+state.assFiltro = "TODAS";
+
+const assEls = {
+  invPanel: document.getElementById("cart-investimentos-panel"),
+  assPanel: document.getElementById("cart-assinaturas-panel"),
+  invActions: document.getElementById("cart-inv-top-actions"),
+  assActions: document.getElementById("cart-ass-top-actions"),
+  tabBadge: document.getElementById("ass-tab-badge"),
+  statMensal: document.getElementById("ass-stat-mensal"),
+  statAnual: document.getElementById("ass-stat-anual"),
+  statAtivas: document.getElementById("ass-stat-ativas"),
+  statPausadas: document.getElementById("ass-stat-pausadas"),
+  countLabel: document.getElementById("ass-count-label"),
+  emptyState: document.getElementById("ass-empty-state"),
+  grid: document.getElementById("ass-cards-grid"),
+  btnNova: document.getElementById("btn-nova-assinatura"),
+  modal: document.getElementById("modal-assinatura"),
+  modalTitle: document.getElementById("modal-ass-title"),
+  form: document.getElementById("form-assinatura"),
+  inId: document.getElementById("ass-input-id"),
+  inNome: document.getElementById("ass-input-nome"),
+  inCat: document.getElementById("ass-input-categoria"),
+  inCiclo: document.getElementById("ass-input-ciclo"),
+  inValor: document.getElementById("ass-input-valor"),
+  inDia: document.getElementById("ass-input-dia"),
+  inObs: document.getElementById("ass-input-obs"),
+};
+
+function aplicarCarteiraSubtab(sub) {
+  state.cartSubtab = sub === "assinaturas" ? "assinaturas" : "investimentos";
+  const isAss = state.cartSubtab === "assinaturas";
+  document.querySelectorAll(".cart-subtab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.cartSubtab === state.cartSubtab);
+  });
+  if (assEls.invPanel) assEls.invPanel.classList.toggle("hidden", isAss);
+  if (assEls.assPanel) assEls.assPanel.classList.toggle("hidden", !isAss);
+  if (assEls.invActions) assEls.invActions.classList.toggle("hidden", isAss);
+  if (assEls.assActions) assEls.assActions.classList.toggle("hidden", !isAss);
+  if (isAss) {
+    renderAssinaturas();
+    if (state.assinaturas.length === 0) carregarAssinaturas();
+  }
+}
+
+document.querySelectorAll(".cart-subtab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => aplicarCarteiraSubtab(btn.dataset.cartSubtab));
+});
+
+function resolverMarcaAssinatura(nome, categoria) {
+  const n = String(nome || "").toLowerCase();
+  if (n.includes("netflix")) return { sigla: "N", bg: "#e50914", color: "#fff" };
+  if (n.includes("spotify")) return { sigla: "S", bg: "#1db954", color: "#0b1410" };
+  if (n.includes("game pass") || n.includes("xbox")) return { sigla: "GP", bg: "#107c10", color: "#fff" };
+  if (n.includes("ps plus") || n.includes("playstation")) return { sigla: "PS", bg: "#00439c", color: "#fff" };
+  if (n.includes("prime") || n.includes("amazon")) return { sigla: "P", bg: "#00a8e1", color: "#fff" };
+  if (n.includes("youtube")) return { sigla: "YT", bg: "#ff0000", color: "#fff" };
+  if (n.includes("disney")) return { sigla: "D+", bg: "#113ccf", color: "#fff" };
+  if (n.includes("hbo") || n.includes("max")) return { sigla: "M", bg: "#5b21b6", color: "#fff" };
+  if (n.includes("icloud") || n.includes("apple")) return { sigla: "iC", bg: "#38bdf8", color: "#0b1220" };
+  if (n.includes("chatgpt") || n.includes("openai")) return { sigla: "AI", bg: "#10a37f", color: "#fff" };
+  if (n.includes("academia") || n.includes("smart") || categoria === "SAUDE") return { sigla: "FIT", bg: "#f59e0b", color: "#111" };
+  const sig = String(nome || "AS").trim().slice(0, 2).toUpperCase();
+  return { sigla: sig, bg: "#334155", color: "#f8fafc" };
+}
+
+function labelCatAssinatura(cat) {
+  const map = { STREAMING: "Streaming", GAMES: "Games", MUSICA: "Música", SOFTWARE: "Software", CASA: "Casa / Internet", SAUDE: "Saúde / Academia", OUTRO: "Outro" };
+  return map[cat] || "Outro";
+}
+
+async function carregarAssinaturas() {
+  try {
+    const dados = await apiRequest(API_ASSINATURAS);
+    state.assinaturas = Array.isArray(dados) ? dados : [];
+  } catch {
+    state.assinaturas = [];
+  }
+  renderAssinaturas();
+}
+
+function renderAssinaturas() {
+  const todas = state.assinaturas || [];
+  const ativas = todas.filter((a) => a.ativa !== false);
+  const pausadas = todas.filter((a) => a.ativa === false);
+
+  const valorMensal = (a) => {
+    const v = Number(a.valor) || 0;
+    return a.ciclo === "ANUAL" ? v / 12 : v;
+  };
+  const totalMensal = ativas.reduce((s, a) => s + valorMensal(a), 0);
+  const totalAnual = totalMensal * 12;
+
+  if (assEls.tabBadge) {
+    assEls.tabBadge.textContent = formatarMoeda(totalMensal);
+    assEls.tabBadge.classList.toggle("hidden", ativas.length === 0);
+  }
+  if (!assEls.grid) return;
+
+  if (assEls.statMensal) assEls.statMensal.textContent = formatarMoeda(totalMensal);
+  if (assEls.statAnual) assEls.statAnual.textContent = formatarMoeda(totalAnual);
+  if (assEls.statAtivas) assEls.statAtivas.textContent = String(ativas.length);
+  if (assEls.statPausadas) assEls.statPausadas.textContent = `${pausadas.length} pausada(s)`;
+
+  const filtradas = todas.filter((a) => {
+    if (state.assFiltro === "ATIVAS" && a.ativa === false) return false;
+    if (state.assFiltro === "PAUSADAS" && a.ativa !== false) return false;
+    return true;
+  });
+
+  if (assEls.countLabel) assEls.countLabel.textContent = `${filtradas.length} assinatura(s)`;
+  if (assEls.emptyState) assEls.emptyState.classList.toggle("hidden", filtradas.length > 0);
+  assEls.grid.classList.toggle("hidden", filtradas.length === 0);
+  assEls.grid.innerHTML = "";
+
+  filtradas.forEach((a) => {
+    const marca = resolverMarcaAssinatura(a.nome, a.categoria);
+    const ativa = a.ativa !== false;
+    const mensal = valorMensal(a);
+    const card = document.createElement("article");
+    card.className = `ass-card${ativa ? "" : " is-paused"}`;
+    card.innerHTML = `
+      <div class="ass-card-left">
+        <div class="ass-brand-badge mono" style="background:${marca.bg};color:${marca.color};">${escapeHtml(marca.sigla)}</div>
+        <div class="ass-info">
+          <div class="ass-name-row">
+            <strong>${escapeHtml(a.nome)}</strong>
+            <span class="bib-tag">${labelCatAssinatura(a.categoria)}</span>
+          </div>
+          <span class="ass-meta">Todo dia ${Number(a.diaCobranca || 1)} • ${a.ciclo === "ANUAL" ? `Anual (${formatarMoeda(a.valor)}/ano)` : "Mensal"}${a.observacao ? ` • ${escapeHtml(a.observacao)}` : ""}</span>
+        </div>
+      </div>
+      <div class="ass-card-right">
+        <div class="ass-price-col">
+          <strong class="mono">${formatarMoeda(mensal)}</strong>
+          <span>/ mês</span>
+        </div>
+        <button class="ass-status-pill ${ativa ? "active" : "paused"}" type="button" title="Clique para pausar ou ativar">${ativa ? "Ativa" : "Pausada"}</button>
+        <div class="ativo-pro-icon-actions">
+          <button class="ativo-icon-btn btn-ass-edit" type="button" title="Editar" aria-label="Editar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
+          <button class="ativo-icon-btn danger btn-ass-del" type="button" title="Excluir" aria-label="Excluir">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    `;
+    card.querySelector(".ass-status-pill").addEventListener("click", async () => {
+      try {
+        await apiRequest(`${API_ASSINATURAS}/${a.id}`, {
+          method: "PUT",
+          body: JSON.stringify({ ...a, ativa: !ativa }),
+        });
+        await carregarAssinaturas();
+      } catch (err) {
+        showToast(`Erro (${err.message})`, "error");
+      }
+    });
+    card.querySelector(".btn-ass-edit").addEventListener("click", () => abrirModalAssinatura(a));
+    card.querySelector(".btn-ass-del").addEventListener("click", async () => {
+      const ok = await confirmarAcao({
+        titulo: "Excluir assinatura?",
+        mensagem: `"${a.nome}" será removida do controle de assinaturas.`,
+        textoConfirmar: "Excluir",
+      });
+      if (!ok) return;
+      try {
+        await apiRequest(`${API_ASSINATURAS}/${a.id}`, { method: "DELETE" });
+        await carregarAssinaturas();
+      } catch (err) {
+        showToast(`Erro (${err.message})`, "error");
+      }
+    });
+    assEls.grid.appendChild(card);
+  });
+}
+
+function abrirModalAssinatura(a = null) {
+  if (!assEls.modal) return;
+  assEls.modalTitle.textContent = a ? "Editar Assinatura" : "Nova Assinatura";
+  assEls.inId.value = a ? (a.id ?? "") : "";
+  assEls.inNome.value = a ? (a.nome ?? "") : "";
+  assEls.inCat.value = a ? (a.categoria || "STREAMING") : "STREAMING";
+  assEls.inCiclo.value = a ? (a.ciclo || "MENSAL") : "MENSAL";
+  assEls.inValor.value = a && a.valor != null ? a.valor : "";
+  assEls.inDia.value = a && a.diaCobranca ? a.diaCobranca : "10";
+  assEls.inObs.value = a ? (a.observacao ?? "") : "";
+  assEls.modal.classList.remove("hidden");
+}
+
+if (assEls.btnNova) assEls.btnNova.addEventListener("click", () => abrirModalAssinatura(null));
+
+document.querySelectorAll(".ass-preset-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    if (assEls.inNome) assEls.inNome.value = chip.dataset.presetNome || "";
+    if (assEls.inCat) assEls.inCat.value = chip.dataset.presetCat || "STREAMING";
+    if (assEls.inValor) assEls.inValor.value = chip.dataset.presetVal || "";
+    if (assEls.inCiclo) assEls.inCiclo.value = "MENSAL";
+  });
+});
+
+document.querySelectorAll(".ass-filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.assFiltro = btn.dataset.assFilter;
+    document.querySelectorAll(".ass-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderAssinaturas();
+  });
+});
+
+if (assEls.form) {
+  assEls.form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = assEls.inId.value.trim();
+    const payload = {
+      nome: assEls.inNome.value.trim(),
+      categoria: assEls.inCat.value,
+      ciclo: assEls.inCiclo.value,
+      valor: Number(assEls.inValor.value) || 0,
+      diaCobranca: Number(assEls.inDia.value) || 1,
+      observacao: assEls.inObs.value.trim(),
+    };
+    try {
+      await apiRequest(id ? `${API_ASSINATURAS}/${id}` : API_ASSINATURAS, {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+      fecharModais();
+      await carregarAssinaturas();
+      showToast(id ? "Assinatura atualizada!" : "Assinatura cadastrada!", "success");
+    } catch (err) {
+      showToast(`Erro ao salvar (${err.message})`, "error");
+    }
+  });
+}
+
+// ================= BLOCO DE NOTAS INTELIGENTE (/api/notas) =================
+const API_NOTAS = "/api/notas";
+state.notas = [];
+state.notaFiltroCat = "TODAS";
+state.notaBusca = "";
+
+const notaEls = {
+  btnNova: document.getElementById("btn-nova-nota"),
+  quickForm: document.getElementById("form-nota-rapida"),
+  quickTitulo: document.getElementById("nota-quick-titulo"),
+  quickCat: document.getElementById("nota-quick-cat"),
+  buscaInput: document.getElementById("nota-busca-input"),
+  countLabel: document.getElementById("nota-count-label"),
+  emptyState: document.getElementById("notas-empty-state"),
+  grid: document.getElementById("notas-grid"),
+  modal: document.getElementById("modal-nota"),
+  modalTitle: document.getElementById("modal-nota-title"),
+  form: document.getElementById("form-nota"),
+  inId: document.getElementById("nota-input-id"),
+  inTitulo: document.getElementById("nota-input-titulo"),
+  inCat: document.getElementById("nota-input-categoria"),
+  inConteudo: document.getElementById("nota-input-conteudo"),
+  inLink: document.getElementById("nota-input-link"),
+};
+
+function metaCatNota(cat) {
+  switch (String(cat || "").toUpperCase()) {
+    case "IDEIA": return { label: "Ideia", cls: "cat-ideia" };
+    case "ESTUDO": return { label: "Estudo", cls: "cat-estudo" };
+    case "LINK": return { label: "Link", cls: "cat-link" };
+    case "LEMBRETE": return { label: "Lembrete", cls: "cat-lembrete" };
+    default: return { label: "Geral", cls: "cat-geral" };
+  }
+}
+
+async function carregarNotas() {
+  try {
+    const dados = await apiRequest(API_NOTAS);
+    state.notas = Array.isArray(dados) ? dados : [];
+  } catch {
+    state.notas = [];
+  }
+  renderNotas();
+}
+
+function renderNotas() {
+  if (!notaEls.grid) return;
+  const termo = state.notaBusca.trim().toLowerCase();
+  const lista = (state.notas || []).filter((n) => {
+    if (state.notaFiltroCat !== "TODAS" && n.categoria !== state.notaFiltroCat) return false;
+    if (!termo) return true;
+    return (
+      String(n.titulo || "").toLowerCase().includes(termo) ||
+      String(n.conteudo || "").toLowerCase().includes(termo) ||
+      String(n.linkUrl || "").toLowerCase().includes(termo)
+    );
+  });
+
+  if (notaEls.countLabel) notaEls.countLabel.textContent = `${lista.length} nota(s)`;
+  if (notaEls.emptyState) notaEls.emptyState.classList.toggle("hidden", lista.length > 0);
+  notaEls.grid.classList.toggle("hidden", lista.length === 0);
+  notaEls.grid.innerHTML = "";
+
+  lista.forEach((n) => {
+    const meta = metaCatNota(n.categoria);
+    const fixada = Boolean(n.fixada);
+    const linkSeguro = n.linkUrl && /^https?:\/\//i.test(n.linkUrl.trim()) ? n.linkUrl.trim() : "";
+    const dt = n.atualizadaEm ? formatarHoraMsg(n.atualizadaEm) : "";
+    const card = document.createElement("article");
+    card.className = `nota-card ${meta.cls}${fixada ? " is-pinned" : ""}`;
+    card.innerHTML = `
+      <div class="nota-card-head">
+        <span class="nota-cat-badge ${meta.cls}">${meta.label}</span>
+        <div class="nota-card-actions">
+          <button class="nota-mini-btn btn-nota-pin${fixada ? " active" : ""}" type="button" title="${fixada ? "Desafixar" : "Fixar no topo"}">📌</button>
+          <button class="nota-mini-btn btn-nota-copy" type="button" title="Copiar conteúdo">📋</button>
+          <button class="nota-mini-btn btn-nota-edit" type="button" title="Editar">✎</button>
+          <button class="nota-mini-btn danger btn-nota-del" type="button" title="Excluir">✕</button>
+        </div>
+      </div>
+      <h4 class="nota-title">${escapeHtml(n.titulo || "")}</h4>
+      ${n.conteudo ? `<p class="nota-body">${escapeHtml(n.conteudo).replace(/\n/g, "<br/>")}</p>` : ""}
+      <div class="nota-footer">
+        ${linkSeguro ? `<a class="nota-link-btn" href="${escapeHtml(linkSeguro)}" target="_blank" rel="noopener noreferrer">Abrir link ↗</a>` : `<span></span>`}
+        <span class="nota-date">${escapeHtml(dt)}</span>
+      </div>
+    `;
+    card.querySelector(".btn-nota-pin").addEventListener("click", async () => {
+      try {
+        await apiRequest(`${API_NOTAS}/${n.id}`, { method: "PUT", body: JSON.stringify({ ...n, fixada: !fixada }) });
+        await carregarNotas();
+      } catch (err) {
+        showToast(`Erro (${err.message})`, "error");
+      }
+    });
+    card.querySelector(".btn-nota-copy").addEventListener("click", () => {
+      const txt = [n.titulo, n.conteudo, n.linkUrl].filter(Boolean).join("\n");
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      showToast("Nota copiada!", "info");
+    });
+    card.querySelector(".btn-nota-edit").addEventListener("click", () => abrirModalNota(n));
+    card.querySelector(".btn-nota-del").addEventListener("click", async () => {
+      const ok = await confirmarAcao({
+        titulo: "Excluir nota?",
+        mensagem: `"${n.titulo}" será apagada permanentemente.`,
+        textoConfirmar: "Excluir",
+      });
+      if (!ok) return;
+      try {
+        await apiRequest(`${API_NOTAS}/${n.id}`, { method: "DELETE" });
+        await carregarNotas();
+      } catch (err) {
+        showToast(`Erro (${err.message})`, "error");
+      }
+    });
+    notaEls.grid.appendChild(card);
+  });
+}
+
+function abrirModalNota(n = null) {
+  if (!notaEls.modal) return;
+  notaEls.modalTitle.textContent = n ? "Editar Nota" : "Nova Nota";
+  notaEls.inId.value = n ? (n.id ?? "") : "";
+  notaEls.inTitulo.value = n ? (n.titulo ?? "") : "";
+  notaEls.inCat.value = n ? (n.categoria || "GERAL") : "GERAL";
+  notaEls.inConteudo.value = n ? (n.conteudo ?? "") : "";
+  notaEls.inLink.value = n ? (n.linkUrl ?? "") : "";
+  notaEls.modal.classList.remove("hidden");
+}
+
+if (notaEls.btnNova) notaEls.btnNova.addEventListener("click", () => abrirModalNota(null));
+
+if (notaEls.quickForm) {
+  notaEls.quickForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = notaEls.quickTitulo.value.trim();
+    if (!raw) return;
+    const urlMatch = raw.match(/https?:\/\/\S+/i);
+    const linkDetectado = urlMatch ? urlMatch[0] : "";
+    let cat = notaEls.quickCat ? notaEls.quickCat.value : "GERAL";
+    if (linkDetectado && cat === "GERAL") cat = "LINK";
+    try {
+      await apiRequest(API_NOTAS, {
+        method: "POST",
+        body: JSON.stringify({
+          titulo: raw.length > 60 ? raw.slice(0, 60) + "..." : raw,
+          conteudo: raw.length > 60 ? raw : "",
+          categoria: cat,
+          linkUrl: linkDetectado,
+        }),
+      });
+      notaEls.quickTitulo.value = "";
+      await carregarNotas();
+      showToast("Nota salva!", "success");
+    } catch (err) {
+      showToast(`Erro ao salvar (${err.message})`, "error");
+    }
+  });
+}
+
+if (notaEls.form) {
+  notaEls.form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = notaEls.inId.value.trim();
+    const payload = {
+      titulo: notaEls.inTitulo.value.trim(),
+      categoria: notaEls.inCat.value,
+      conteudo: notaEls.inConteudo.value.trim(),
+      linkUrl: notaEls.inLink.value.trim(),
+    };
+    try {
+      await apiRequest(id ? `${API_NOTAS}/${id}` : API_NOTAS, {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+      fecharModais();
+      await carregarNotas();
+      showToast(id ? "Nota atualizada!" : "Nota criada!", "success");
+    } catch (err) {
+      showToast(`Erro ao salvar (${err.message})`, "error");
+    }
+  });
+}
+
+document.querySelectorAll(".nota-filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.notaFiltroCat = btn.dataset.notaCat;
+    document.querySelectorAll(".nota-filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderNotas();
+  });
+});
+
+if (notaEls.buscaInput) {
+  notaEls.buscaInput.addEventListener("input", () => {
+    state.notaBusca = notaEls.buscaInput.value;
+    renderNotas();
+  });
+}
+
+// ================= NEXUS IA (/api/ia/perguntar) =================
+const btnTopbarIa = document.getElementById("btn-topbar-ia");
+const iaChatLog = document.getElementById("ia-chat-log");
+const formIaPrompt = document.getElementById("form-ia-prompt");
+const iaPromptInput = document.getElementById("ia-prompt-input");
+const btnIaEnviar = document.getElementById("btn-ia-enviar");
+const btnIaLimpar = document.getElementById("btn-ia-limpar");
+let iaCarregando = false;
+
+if (btnTopbarIa) {
+  btnTopbarIa.addEventListener("click", () => aplicarNavegacao("ia"));
+}
+
+function formatarMarkdownSeguroIa(raw) {
+  const escaped = escapeHtml(String(raw || ""));
+  const lines = escaped.split(/\r?\n/);
+  let html = "";
+  let inList = false;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const isBullet = /^[-*•]\s+/.test(trimmed);
+    const formatted = trimmed
+      .replace(/^#{1,3}\s+(.+)$/, "<strong>$1</strong>")
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, '<code class="mono">$1</code>');
+    if (isBullet) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${formatted.replace(/^[-*•]\s+/, "")}</li>`;
+    } else {
+      if (inList) { html += "</ul>"; inList = false; }
+      if (trimmed === "") html += "<br/>";
+      else html += `<div>${formatted}</div>`;
+    }
+  }
+  if (inList) html += "</ul>";
+  return html;
+}
+
+function adicionarBolhaIa(role, textoHtml, meta = "") {
+  if (!iaChatLog) return null;
+  const welcome = iaChatLog.querySelector(".ia-welcome-empty");
+  if (welcome) welcome.remove();
+  const wrap = document.createElement("div");
+  wrap.className = `ia-msg ${role}`;
+  wrap.innerHTML = `
+    <div class="ia-msg-bubble">${textoHtml}</div>
+    ${meta ? `<span class="ia-msg-meta">${escapeHtml(meta)}</span>` : ""}
+  `;
+  iaChatLog.appendChild(wrap);
+  iaChatLog.scrollTop = iaChatLog.scrollHeight;
+  return wrap;
+}
+
+async function enviarPerguntaIa(modo, textoUsuario, rotuloCard = "") {
+  if (iaCarregando) return;
+  iaCarregando = true;
+  if (btnIaEnviar) btnIaEnviar.disabled = true;
+
+  const exibicaoUser = textoUsuario || rotuloCard || "Análise inteligente";
+  adicionarBolhaIa("user", escapeHtml(exibicaoUser), "Você");
+  const loadingEl = adicionarBolhaIa("assistant", "✦ Analisando seus dados no Nexus K...", "Nexus IA");
+
+  try {
+    const res = await apiRequest("/api/ia/perguntar", {
+      method: "POST",
+      body: JSON.stringify({ modo, pergunta: textoUsuario }),
+    });
+    if (loadingEl) loadingEl.remove();
+    adicionarBolhaIa(
+      "assistant",
+      formatarMarkdownSeguroIa(res && res.resposta ? res.resposta : "Sem resposta."),
+      `Nexus IA • ${res && res.modelo ? res.modelo : "Gemini"}`
+    );
+  } catch (err) {
+    if (loadingEl) loadingEl.remove();
+    adicionarBolhaIa("assistant", escapeHtml(`Não consegui responder agora: ${err.message}`), "Erro");
+  } finally {
+    iaCarregando = false;
+    if (btnIaEnviar) btnIaEnviar.disabled = false;
+  }
+}
+
+document.querySelectorAll(".ia-preset-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    const modo = card.dataset.iaModo || "LIVRE";
+    const titulo = card.querySelector("strong") ? card.querySelector("strong").textContent : modo;
+    if (modo === "PESQUISA" && iaPromptInput && !iaPromptInput.value.trim()) {
+      iaPromptInput.focus();
+      iaPromptInput.placeholder = "Ex: Quanto paguei no Uncharted 4? Quais jogos de PS5 não zerei?";
+      showToast("Digite o que deseja pesquisar no campo abaixo!", "info");
+      return;
+    }
+    const q = iaPromptInput ? iaPromptInput.value.trim() : "";
+    if (iaPromptInput) iaPromptInput.value = "";
+    enviarPerguntaIa(modo, q, titulo);
+  });
+});
+
+if (formIaPrompt) {
+  formIaPrompt.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = iaPromptInput ? iaPromptInput.value.trim() : "";
+    if (!q) return;
+    iaPromptInput.value = "";
+    enviarPerguntaIa("LIVRE", q);
+  });
+}
+
+if (btnIaLimpar && iaChatLog) {
+  btnIaLimpar.addEventListener("click", () => {
+    iaChatLog.innerHTML = `
+      <div class="ia-welcome-empty">
+        <div class="ia-welcome-badge">✦ NEXUS IA</div>
+        <h3>Como posso te ajudar hoje?</h3>
+        <p>Clique em um dos atalhos acima ou faça qualquer pergunta abaixo sobre sua carteira, gastos, jogos, notas ou notícias.</p>
+      </div>
+    `;
+  });
+}
+
+// ================= LER PRINT DE INVESTIMENTO COM IA (CONFERIR ANTES DE SALVAR) =================
+const iaPrintEls = {
+  btnAbrir: document.getElementById("btn-ia-ler-print"),
+  modal: document.getElementById("modal-ia-print"),
+  fileInput: document.getElementById("ia-print-file"),
+  preview: document.getElementById("ia-print-preview"),
+  placeholder: document.getElementById("ia-print-placeholder"),
+  status: document.getElementById("ia-print-status"),
+  lista: document.getElementById("ia-print-itens-list"),
+  btnConfirmar: document.getElementById("btn-ia-print-confirmar"),
+};
+let iaPrintItensExtraidos = [];
+
+function resetModalIaPrint() {
+  iaPrintItensExtraidos = [];
+  if (iaPrintEls.fileInput) iaPrintEls.fileInput.value = "";
+  if (iaPrintEls.preview) { iaPrintEls.preview.src = ""; iaPrintEls.preview.classList.add("hidden"); }
+  if (iaPrintEls.placeholder) iaPrintEls.placeholder.classList.remove("hidden");
+  if (iaPrintEls.status) { iaPrintEls.status.textContent = ""; iaPrintEls.status.classList.add("hidden"); }
+  if (iaPrintEls.lista) iaPrintEls.lista.innerHTML = "";
+  if (iaPrintEls.btnConfirmar) iaPrintEls.btnConfirmar.classList.add("hidden");
+}
+
+if (iaPrintEls.btnAbrir) {
+  iaPrintEls.btnAbrir.addEventListener("click", () => {
+    resetModalIaPrint();
+    if (iaPrintEls.modal) iaPrintEls.modal.classList.remove("hidden");
+  });
+}
+
+function comprimirPrintParaBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Falha ao ler imagem"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Imagem inválida"));
+      img.onload = () => {
+        const maxDim = 1280;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+        resolve(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderItensExtraidosPrint(itens) {
+  if (!iaPrintEls.lista) return;
+  iaPrintEls.lista.innerHTML = "";
+  if (!Array.isArray(itens) || itens.length === 0) {
+    if (iaPrintEls.btnConfirmar) iaPrintEls.btnConfirmar.classList.add("hidden");
+    return;
+  }
+
+  itens.forEach((it, idx) => {
+    const existente = it.ativoExistenteId != null;
+    const acaoInit = it.acaoSugerida || (existente ? "COMPRA" : "NOVO");
+    const totalCalc = (Number(it.quantidade) || 0) * (Number(it.precoUnitario) || 0);
+    const card = document.createElement("div");
+    card.className = "ia-print-item-card";
+    card.dataset.idx = String(idx);
+    card.innerHTML = `
+      <div class="ia-print-item-top">
+        <label class="ia-print-check">
+          <input type="checkbox" class="iap-sel" checked />
+          <span>${escapeHtml(it.ticker)} ${existente ? "(já existe na carteira)" : "(novo ativo)"}</span>
+        </label>
+        <span class="ia-print-total-pill mono iap-total-lbl">Total: ${formatarMoeda(totalCalc)}</span>
+      </div>
+      <div class="ia-print-grid">
+        <label>
+          Ação
+          <select class="field-input iap-acao">
+            ${existente ? `<option value="COMPRA"${acaoInit === "COMPRA" ? " selected" : ""}>Compra (recalcula PM)</option>` : ""}
+            ${existente ? `<option value="VENDA"${acaoInit === "VENDA" ? " selected" : ""}>Venda</option>` : ""}
+            <option value="NOVO"${acaoInit === "NOVO" ? " selected" : ""}>Novo Ativo</option>
+          </select>
+        </label>
+        <label>
+          Classe
+          <select class="field-input iap-cat">
+            <option value="ACOES_BR"${it.categoria === "ACOES_BR" ? " selected" : ""}>Ações BR</option>
+            <option value="FIIS"${it.categoria === "FIIS" ? " selected" : ""}>FIIs</option>
+            <option value="TESOURO_CDI"${it.categoria === "TESOURO_CDI" ? " selected" : ""}>Tesouro / CDI</option>
+            <option value="STOCKS_EUA"${it.categoria === "STOCKS_EUA" ? " selected" : ""}>Stocks EUA</option>
+            <option value="CRIPTO"${it.categoria === "CRIPTO" ? " selected" : ""}>Cripto</option>
+          </select>
+        </label>
+        <label>
+          Ticker
+          <input class="field-input mono iap-ticker" type="text" value="${escapeHtml(it.ticker || "")}" />
+        </label>
+        <label>
+          Nome
+          <input class="field-input iap-nome" type="text" value="${escapeHtml(it.nome || it.ticker || "")}" />
+        </label>
+        <label>
+          Quantidade
+          <input class="field-input mono iap-qtd" type="number" step="any" min="0" value="${Number(it.quantidade || 0)}" />
+        </label>
+        <label>
+          Preço Unitário
+          <input class="field-input mono iap-preco" type="number" step="any" min="0" value="${Number(it.precoUnitario || 0)}" />
+        </label>
+      </div>
+    `;
+    const qtdEl = card.querySelector(".iap-qtd");
+    const prEl = card.querySelector(".iap-preco");
+    const totEl = card.querySelector(".iap-total-lbl");
+    const recalc = () => {
+      const t = (Number(qtdEl.value) || 0) * (Number(prEl.value) || 0);
+      totEl.textContent = `Total: ${formatarMoeda(t)}`;
+    };
+    qtdEl.addEventListener("input", recalc);
+    prEl.addEventListener("input", recalc);
+    iaPrintEls.lista.appendChild(card);
+  });
+
+  if (iaPrintEls.btnConfirmar) {
+    iaPrintEls.btnConfirmar.textContent = itens.length > 1 ? `✓ Confirmar e Salvar (${itens.length})` : "✓ Confirmar e Salvar";
+    iaPrintEls.btnConfirmar.classList.remove("hidden");
+  }
+}
+
+async function processarArquivoPrintIa(file) {
+  if (!file || !file.type || !file.type.startsWith("image/")) {
+    showToast("Envie uma imagem (PNG, JPG ou WebP).", "error");
+    return;
+  }
+  try {
+    const dataUrl = await comprimirPrintParaBase64(file);
+    if (iaPrintEls.preview) { iaPrintEls.preview.src = dataUrl; iaPrintEls.preview.classList.remove("hidden"); }
+    if (iaPrintEls.placeholder) iaPrintEls.placeholder.classList.add("hidden");
+    if (iaPrintEls.status) {
+      iaPrintEls.status.textContent = "✦ Gemini está lendo o print e montando os valores para sua conferência...";
+      iaPrintEls.status.classList.remove("hidden");
+    }
+    if (iaPrintEls.lista) iaPrintEls.lista.innerHTML = "";
+    if (iaPrintEls.btnConfirmar) iaPrintEls.btnConfirmar.classList.add("hidden");
+
+    const res = await apiRequest("/api/ia/ler-print-ativo", {
+      method: "POST",
+      body: JSON.stringify({ imagemBase64: dataUrl, mimeType: "image/jpeg" }),
+    });
+
+    iaPrintItensExtraidos = Array.isArray(res && res.itens) ? res.itens : [];
+    if (iaPrintEls.status) {
+      iaPrintEls.status.textContent = iaPrintItensExtraidos.length > 0
+        ? `✦ ${res.resumo || "Confira os campos abaixo e clique em Confirmar e Salvar."}`
+        : `Não encontrei ativos neste print. ${res && res.resumo ? res.resumo : ""}`;
+    }
+    renderItensExtraidosPrint(iaPrintItensExtraidos);
+  } catch (err) {
+    if (iaPrintEls.status) {
+      iaPrintEls.status.textContent = `Erro ao ler print: ${err.message}`;
+      iaPrintEls.status.classList.remove("hidden");
+    }
+  }
+}
+
+if (iaPrintEls.fileInput) {
+  iaPrintEls.fileInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) processarArquivoPrintIa(f);
+  });
+}
+
+// Permite colar print direto com Ctrl + V enquanto o modal estiver aberto!
+document.addEventListener("paste", (e) => {
+  if (!iaPrintEls.modal || iaPrintEls.modal.classList.contains("hidden")) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type && item.type.startsWith("image/")) {
+      const f = item.getAsFile();
+      if (f) {
+        e.preventDefault();
+        processarArquivoPrintIa(f);
+        break;
+      }
+    }
+  }
+});
+
+if (iaPrintEls.btnConfirmar) {
+  iaPrintEls.btnConfirmar.addEventListener("click", async () => {
+    const cards = Array.from(iaPrintEls.lista ? iaPrintEls.lista.querySelectorAll(".ia-print-item-card") : []);
+    const selecionados = cards.filter((c) => c.querySelector(".iap-sel")?.checked);
+    if (selecionados.length === 0) {
+      showToast("Marque pelo menos um item para salvar.", "error");
+      return;
+    }
+
+    iaPrintEls.btnConfirmar.disabled = true;
+    let salvos = 0;
+    try {
+      for (const card of selecionados) {
+        const idx = Number(card.dataset.idx);
+        const orig = iaPrintItensExtraidos[idx] || {};
+        const acao = card.querySelector(".iap-acao").value;
+        const cat = card.querySelector(".iap-cat").value;
+        const ticker = card.querySelector(".iap-ticker").value.trim().toUpperCase();
+        const nome = card.querySelector(".iap-nome").value.trim() || ticker;
+        const qtd = Number(card.querySelector(".iap-qtd").value) || 0;
+        const preco = Number(card.querySelector(".iap-preco").value) || 0;
+        if (!ticker || qtd <= 0) continue;
+
+        if ((acao === "COMPRA" || acao === "VENDA") && orig.ativoExistenteId) {
+          await apiRequest(`${API_CARTEIRA}/${orig.ativoExistenteId}/lancamento`, {
+            method: "POST",
+            body: JSON.stringify({
+              tipo: acao,
+              quantidade: qtd,
+              precoCompra: preco,
+              valorTotal: Math.round(qtd * preco * 100) / 100,
+              observacao: "Importado via Print (IA)",
+            }),
+          });
+        } else {
+          await apiRequest(API_CARTEIRA, {
+            method: "POST",
+            body: JSON.stringify({
+              ticker,
+              nome,
+              categoria: cat,
+              quantidade: qtd,
+              precoMedio: preco,
+              precoAtualManual: cat === "TESOURO_CDI" ? preco : null,
+            }),
+          });
+        }
+        salvos++;
+      }
+      fecharModais();
+      await carregarCarteira(true);
+      showToast(`${salvos} ativo(s) salvo(s) na carteira com sucesso!`, "success");
+    } catch (err) {
+      showToast(`Erro ao salvar (${err.message})`, "error");
+    } finally {
+      iaPrintEls.btnConfirmar.disabled = false;
     }
   });
 }

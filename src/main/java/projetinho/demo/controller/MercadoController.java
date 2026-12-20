@@ -169,30 +169,103 @@ public class MercadoController {
     private record NewsCache(List<Map<String, String>> itens, Instant expiraEm) {}
     private final Map<String, NewsCache> cacheNoticiasPorCat = new ConcurrentHashMap<>();
 
+    private static final List<String> PALAVRAS_BLOQUEADAS = List.of(
+            "turismo", "cavalo", "cavalos", "gastronomia", "culinária", "culinaria", "receita",
+            "restaurante", "produtor rural", "produtores rurais", "pecuária", "pecuaria",
+            "fazenda", "agronegócio turístico", "horóscopo", "horoscopo", "novela", "bbb",
+            "famoso", "celebridade", "mega-sena", "loteria", "previsão do tempo", "cupom",
+            "desconto na shopee", "frete grátis", "black friday shopee", "hotel fazenda",
+            "marinha", "exército", "aeronáutica", "dia do marinheiro", "prefeitura", "polícia", "bombeiros"
+    );
+
+    private static final Map<String, List<String>> PALAVRAS_CHAVE_CAT = Map.of(
+            "investimentos", List.of(
+                    "ações da bolsa", "ações na bolsa", "ações na b3", "mercado de ações", "bolsa de valores",
+                    "bolsa", "ibovespa", "b3", "renda fixa", "tesouro direto", "tesouro selic",
+                    "cdb", "lci", "lca", "fii", "fiis", "fundo imobiliário", "fundos imobiliários",
+                    "fundos de investimento", "dividendo", "dividendos", "jcp", "cripto", "criptomoeda",
+                    "bitcoin", "btc", "ethereum", "solana", "etf", "investidor", "investidores",
+                    "investimentos", "carteira recomendada", "small cap", "ipo", "debênture",
+                    "selic", "cdi", "wall street", "nasdaq", "s&p 500", "dow jones", "petrobras", "vale", "itaú", "btg"
+            ),
+            "economia", List.of(
+                    "inflação", "inflacao", "ipca", "igp-m", "juros", "selic", "copom", "banco central",
+                    "bc ", "dólar", "dolar", "câmbio", "cambio", "euro", "pib", "política monetária",
+                    "politica monetaria", "fed", "federal reserve", "fiscal", "arcabouço", "déficit",
+                    "deficit", "dívida pública", "desemprego", "emprego", "caged", "recessão",
+                    "tarifa", "tarifas", "comércio exterior", "balança comercial", "orçamento", "imposto"
+            ),
+            "negocios", List.of(
+                    "empresa", "empresas", "varejo", "tecnologia", "startup", "startups", "ia ",
+                    "inteligência artificial", "empreendedor", "empreendedorismo", "ceo", "fusão",
+                    "fusao", "aquisição", "aquisicao", "balanço", "balanco", "lucro", "receita",
+                    "faturamento", "indústria", "industria", "mercado", "negócio", "negocios",
+                    "negócios", "inovação", "big tech", "apple", "google", "microsoft", "nvidia",
+                    "amazon", "meta", "tesla", "nubank", "itaú", "petrobras", "vale", "weg", "bancos"
+            )
+    );
+
+    private String normalizarCategoriaNoticias(String categoria) {
+        if (categoria == null) return "investimentos";
+        String c = categoria.trim().toLowerCase();
+        return switch (c) {
+            case "jogos" -> "jogos";
+            case "economia" -> "economia";
+            case "negocios", "negócios" -> "negocios";
+            case "investimentos", "mercado" -> "investimentos";
+            default -> "investimentos";
+        };
+    }
+
+    private boolean noticiaPertenceCategoria(String titulo, String cat) {
+        if ("jogos".equals(cat)) return true;
+        String lower = titulo.toLowerCase();
+        for (String bad : PALAVRAS_BLOQUEADAS) {
+            if (lower.contains(bad)) return false;
+        }
+        List<String> keywords = PALAVRAS_CHAVE_CAT.get(cat);
+        if (keywords == null || keywords.isEmpty()) return true;
+        for (String kw : keywords) {
+            if (lower.contains(kw)) return true;
+        }
+        return false;
+    }
+
     @GetMapping("/noticias")
-    public List<Map<String, String>> listarNoticias(@RequestParam(defaultValue = "mercado") String categoria) {
-        String cat = "jogos".equalsIgnoreCase(categoria) ? "jogos" : "mercado";
+    public List<Map<String, String>> listarNoticias(@RequestParam(defaultValue = "investimentos") String categoria) {
+        String cat = normalizarCategoriaNoticias(categoria);
         NewsCache cached = cacheNoticiasPorCat.get(cat);
         if (cached != null && !cached.itens().isEmpty() && Instant.now().isBefore(cached.expiraEm())) {
             return cached.itens();
         }
 
-        List<String[]> feeds = "jogos".equals(cat)
-                ? List.of(
+        List<String[]> feeds = switch (cat) {
+            case "jogos" -> List.of(
                     new String[]{"https://br.ign.com/feed.xml", "IGN Brasil"},
                     new String[]{"https://www.eurogamer.pt/feed/news", "Eurogamer"},
                     new String[]{"https://news.google.com/rss/search?q=(playstation+OR+xbox+OR+steam+OR+jogos+lan%C3%A7amento)+when:2d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Games"}
-                )
-                : List.of(
+            );
+            case "economia" -> List.of(
+                    new String[]{"https://www.infomoney.com.br/economia/feed/", "InfoMoney Economia"},
                     new String[]{"https://www.infomoney.com.br/mercados/feed/", "InfoMoney"},
-                    new String[]{"https://g1.globo.com/rss/g1/economia/", "G1 Economia"},
-                    new String[]{RSS_URL, "Mercado"}
-                );
+                    new String[]{"https://news.google.com/rss/search?q=(IPCA+OR+infla%C3%A7%C3%A3o+OR+Selic+OR+Copom+OR+%22Banco+Central%22+OR+d%C3%B3lar+OR+c%C3%A2mbio+OR+PIB)+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Economia"}
+            );
+            case "negocios" -> List.of(
+                    new String[]{"https://www.infomoney.com.br/business/feed/", "InfoMoney Business"},
+                    new String[]{"https://www.infomoney.com.br/mercados/feed/", "InfoMoney"},
+                    new String[]{"https://news.google.com/rss/search?q=(empresas+OR+varejo+OR+tecnologia+OR+startups+OR+empreendedorismo+OR+balan%C3%A7o+trimestral)+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Negócios"}
+            );
+            default -> List.of( // investimentos
+                    new String[]{"https://www.infomoney.com.br/onde-investir/feed/", "InfoMoney"},
+                    new String[]{"https://www.infomoney.com.br/mercados/feed/", "InfoMoney Mercados"},
+                    new String[]{"https://news.google.com/rss/search?q=(Ibovespa+OR+B3+OR+%22bolsa+de+valores%22+OR+%22renda+fixa%22+OR+FIIs+OR+dividendos+OR+bitcoin+OR+criptomoedas)+when:3d&hl=pt-BR&gl=BR&ceid=BR:pt-419", "Investimentos"}
+            );
+        };
 
         List<CompletableFuture<List<Map<String, String>>>> tarefas = feeds.stream()
                 .map(feed -> CompletableFuture.supplyAsync(() -> {
                     List<Map<String, String>> parcial = new ArrayList<>();
-                    buscarFeedRss(feed[0], feed[1], cat.toUpperCase(), parcial, new HashSet<>());
+                    buscarFeedRss(feed[0], feed[1], cat, parcial, new HashSet<>());
                     return parcial;
                 }))
                 .toList();
@@ -220,7 +293,7 @@ public class MercadoController {
         return cached != null ? cached.itens() : List.of();
     }
 
-    private void buscarFeedRss(String url, String fontePadrao, String categoria,
+    private void buscarFeedRss(String url, String fontePadrao, String catKey,
                                List<Map<String, String>> destino, Set<String> titulosVistos) {
         try {
             HttpRequest req = HttpRequest.newBuilder()
@@ -255,6 +328,8 @@ public class MercadoController {
                     titulo = tituloBruto.substring(0, idx).trim();
                 }
 
+                if (!noticiaPertenceCategoria(titulo, catKey)) continue;
+
                 String chave = titulo.toLowerCase();
                 if (!titulosVistos.add(chave)) continue;
 
@@ -267,7 +342,7 @@ public class MercadoController {
                 noticia.put("link", link);
                 noticia.put("data", pubDate);
                 noticia.put("imagem", imagem);
-                noticia.put("categoria", categoria);
+                noticia.put("categoria", catKey.toUpperCase());
                 destino.add(noticia);
             }
         } catch (Exception ignored) {

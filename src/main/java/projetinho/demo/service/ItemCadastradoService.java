@@ -15,9 +15,23 @@ public class ItemCadastradoService {
     @Autowired
     ItemCadastradoRepository itemRepository;
 
+    private String normalizarSituacao(ItemCadastrado item) {
+        String raw = item.getSituacao();
+        if (raw != null && !raw.isBlank()) {
+            String up = raw.trim().toUpperCase();
+            if ("VENDIDO".equals(up) || "CHEGANDO".equals(up) || "ESTOQUE".equals(up)) {
+                return up;
+            }
+        }
+        return Boolean.TRUE.equals(item.getStatus()) ? "VENDIDO" : "ESTOQUE";
+    }
+
     public ItemCadastrado salvar(ItemCadastrado item, Long usuarioId) {
         item.setId(null);
         item.setUsuarioId(usuarioId);
+        String sit = normalizarSituacao(item);
+        item.setSituacao(sit);
+        item.setStatus("VENDIDO".equals(sit));
         return itemRepository.save(item);
     }
 
@@ -33,12 +47,16 @@ public class ItemCadastradoService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sem permissão para alterar este item");
         }
 
-        itemExistente.setIdLote(novosDados.getIdLote());
+        if (novosDados.getIdLote() != null) {
+            itemExistente.setIdLote(novosDados.getIdLote());
+        }
         itemExistente.setNome(novosDados.getNome());
         itemExistente.setImg(novosDados.getImg());
         itemExistente.setValorPago(novosDados.getValorPago());
         itemExistente.setValorVenda(novosDados.getValorVenda());
-        itemExistente.setStatus(novosDados.getStatus());
+        String sit = normalizarSituacao(novosDados);
+        itemExistente.setSituacao(sit);
+        itemExistente.setStatus("VENDIDO".equals(sit));
         return itemRepository.save(itemExistente);
     }
 

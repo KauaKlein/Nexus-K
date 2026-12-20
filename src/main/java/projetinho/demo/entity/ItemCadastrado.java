@@ -20,6 +20,9 @@ public class ItemCadastrado {
 
     private Boolean status;
 
+    @Column(length = 24)
+    private String situacao;
+
     @Column(length = 500)
     private String img;
 
@@ -64,6 +67,17 @@ public class ItemCadastrado {
 
     public void setStatus(Boolean status) {
         this.status = status;
+    }
+
+    public String getSituacao() {
+        if (situacao != null && !situacao.isBlank()) {
+            return situacao;
+        }
+        return Boolean.TRUE.equals(status) ? "VENDIDO" : "ESTOQUE";
+    }
+
+    public void setSituacao(String situacao) {
+        this.situacao = situacao;
     }
 
     public Double getValorVenda() {

@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=45" />
+  <link rel="stylesheet" href="/styles.css?v=53" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -97,24 +97,17 @@
         </div>
 
         <div class="topbar-pills">
+          <button id="btn-topbar-ia" class="topbar-ia-pill" type="button" title="Abrir Nexus IA">
+            <span class="ia-spark">✦</span>
+            <span>IA</span>
+          </button>
+
           <button id="btn-notificacoes" class="icon-circle-btn topbar-notif-btn" type="button" title="Notificações de mensagens">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
               <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
             <span id="topbar-notif-badge" class="topbar-notif-badge hidden">0</span>
-          </button>
-
-          <button id="btn-privacy-toggle" class="icon-circle-btn" type="button" title="Modo privacidade (ocultar valores)">
-            <svg id="icon-eye-open" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            <svg id="icon-eye-closed" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-              <line x1="1" y1="1" x2="23" y2="23" />
-            </svg>
           </button>
 
           <button id="btn-recarregar" class="icon-circle-btn" type="button" title="Atualizar dados">
@@ -124,12 +117,8 @@
             </svg>
           </button>
 
-          <button id="btn-novo-jogo" class="btn-cta-white hidden" type="button">
-            <span>+ Novo Item</span>
-          </button>
-
           <div class="topbar-user-pill">
-            <button id="btn-perfil-foto" class="profile-trigger-btn" type="button" title="Alterar foto de perfil">
+            <button id="btn-perfil-foto" class="profile-trigger-btn" type="button" title="Abrir meu perfil">
               <div id="profile-avatar" class="profile-avatar">NK</div>
               <div class="profile-info">
                 <span id="profile-name" class="profile-name">Usuário</span>
@@ -168,7 +157,7 @@
             </div>
           </div>
 
-          <!-- 01 / RADAR DE JOGOS (CARROSSEL HORIZONTAL COM < >) -->
+          <!-- 01 / RADAR DE JOGOS (PRINCIPAIS + ATUALIZAR TROCA O LOTE) -->
           <div class="home-ed-section">
             <div class="home-ed-head">
               <div>
@@ -177,30 +166,29 @@
               </div>
               <button id="btn-reload-news-jogos" class="home-ed-link" type="button">↻ Atualizar</button>
             </div>
-            <div class="news-carousel-wrap">
-              <button class="news-carousel-arrow prev" data-carousel-target="home-news-jogos" data-dir="-1" type="button" aria-label="Anterior">‹</button>
-              <div id="home-news-jogos" class="news-carousel-track">
-                <div class="cat-empty">Carregando notícias de jogos...</div>
-              </div>
-              <button class="news-carousel-arrow next" data-carousel-target="home-news-jogos" data-dir="1" type="button" aria-label="Próximas">›</button>
+            <div id="home-news-jogos" class="home-news-fixed-grid">
+              <div class="cat-empty">Carregando notícias de jogos...</div>
             </div>
           </div>
 
-          <!-- 02 / RADAR DO MERCADO (CARROSSEL HORIZONTAL COM < >) -->
+          <!-- 02 / RADAR DO MERCADO (3 FILTROS CURADOS + ATUALIZAR TROCA O LOTE) -->
           <div class="home-ed-section">
-            <div class="home-ed-head">
+            <div class="home-ed-head home-ed-head-wrap">
               <div>
                 <span class="home-ed-num">02 / MERCADO FINANCEIRO</span>
                 <h2 class="home-ed-title">Notas do mercado.</h2>
               </div>
-              <button id="btn-reload-news" class="home-ed-link" type="button">↻ Atualizar</button>
-            </div>
-            <div class="news-carousel-wrap">
-              <button class="news-carousel-arrow prev" data-carousel-target="market-news-list" data-dir="-1" type="button" aria-label="Anterior">‹</button>
-              <div id="market-news-list" class="news-carousel-track">
-                <div class="cat-empty">Carregando notícias do mercado...</div>
+              <div class="home-news-controls">
+                <div class="home-news-tabs" role="tablist" aria-label="Filtrar notícias do mercado">
+                  <button class="home-news-tab active" data-market-cat="investimentos" type="button">Investimentos</button>
+                  <button class="home-news-tab" data-market-cat="economia" type="button">Economia</button>
+                  <button class="home-news-tab" data-market-cat="negocios" type="button">Negócios</button>
+                </div>
+                <button id="btn-reload-news" class="home-ed-link" type="button">↻ Atualizar</button>
               </div>
-              <button class="news-carousel-arrow next" data-carousel-target="market-news-list" data-dir="1" type="button" aria-label="Próximas">›</button>
+            </div>
+            <div id="market-news-list" class="home-news-fixed-grid">
+              <div class="cat-empty">Carregando notícias de investimentos...</div>
             </div>
           </div>
         </section>
@@ -332,16 +320,26 @@
               <h2 class="financas-title">Minha Carteira</h2>
               <p class="financas-subtitle">Ações BR, Stocks EUA, Cripto e Tesouro/CDI com preço médio, cotação atual e preço teto</p>
             </div>
-            <div class="financas-actions">
+            <div id="cart-inv-top-actions" class="financas-actions">
               <button id="btn-carteira-cotacoes" class="btn-mini" type="button">↻ Atualizar</button>
               <button id="btn-carteira-exportar" class="btn-mini" type="button" title="Exportar backup JSON">↓ Backup</button>
               <button id="btn-carteira-importar" class="btn-mini" type="button" title="Importar backup JSON">↑ Importar</button>
               <input id="cart-import-file" type="file" accept="application/json" class="hidden" />
+              <button id="btn-ia-ler-print" class="btn-mini btn-bib-dice" type="button" title="Enviar print da corretora para a IA preencher tudo">📷 Ler Print (IA)</button>
               <button id="btn-novo-lancamento" class="btn-mini" type="button">+ Novo Lançamento</button>
               <button id="btn-novo-ativo" class="btn-cta-white" type="button">+ Novo Ativo</button>
             </div>
+            <div id="cart-ass-top-actions" class="financas-actions hidden">
+              <button id="btn-nova-assinatura" class="btn-cta-white" type="button">+ Nova Assinatura</button>
+            </div>
           </div>
 
+          <div class="admin-subtabs" role="tablist">
+            <button class="admin-subtab-btn cart-subtab-btn active" data-cart-subtab="investimentos" type="button">Investimentos</button>
+            <button class="admin-subtab-btn cart-subtab-btn" data-cart-subtab="assinaturas" type="button">Assinaturas <span id="ass-tab-badge" class="bib-tab-pill hidden">R$ 0</span></button>
+          </div>
+
+          <div id="cart-investimentos-panel">
           <!-- 5 KPIs da Carteira (com Metas editável) -->
           <div class="kpi-grid kpi-grid-5">
             <article class="kpi-card">
@@ -436,104 +434,189 @@
           </div>
 
           <div id="cart-ativos-grid" class="cart-accordions-wrap"></div>
+          </div>
 
-          <!-- Evolução Patrimonial + Extrato & Proventos -->
-          <div class="carteira-bottom-grid">
-            <div class="financas-panel">
-              <div class="financas-panel-head">
-                <div>
-                  <h3 class="panel-subtitle">Evolução Patrimonial</h3>
-                  <p id="cart-evolucao-sub" class="market-subtitle">Investido vs. Patrimônio Atual rumo à Meta</p>
-                </div>
-                <div class="evolucao-legend">
-                  <span class="evo-leg-item"><i style="background:#34d399"></i>Patrimônio</span>
-                  <span class="evo-leg-item"><i style="background:#9ca3af"></i>Investido</span>
-                  <span class="evo-leg-item"><i style="background:#f5b942"></i>Meta</span>
-                </div>
-              </div>
-              <div id="cart-evolucao-chart" class="cart-evolucao-chart"></div>
+          <!-- ================= CONTROLE DE ASSINATURAS ================= -->
+          <div id="cart-assinaturas-panel" class="hidden">
+            <div class="kpi-grid">
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Gasto Mensal</span></div>
+                <strong id="ass-stat-mensal" class="kpi-value mono">R$ 0,00</strong>
+                <span class="kpi-sub">Soma das assinaturas ativas / mês</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Projeção Anual</span></div>
+                <strong id="ass-stat-anual" class="kpi-value mono">R$ 0,00</strong>
+                <span class="kpi-sub">Custo estimado em 12 meses</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Assinaturas Ativas</span></div>
+                <strong id="ass-stat-ativas" class="kpi-value mono positive">0</strong>
+                <span id="ass-stat-pausadas" class="kpi-sub">0 pausadas</span>
+              </article>
             </div>
 
-            <div class="financas-panel">
-              <div class="financas-panel-head">
-                <div>
-                  <h3 class="panel-subtitle">Extrato &amp; Proventos</h3>
-                  <p class="market-subtitle">Compras, vendas, dividendos e JCP registrados</p>
-                </div>
-                <div class="mov-filter-tabs">
-                  <button class="mov-tab-btn active" data-mov-filter="todos" type="button">Todos</button>
-                  <button class="mov-tab-btn" data-mov-filter="COMPRA" type="button">Compras</button>
-                  <button class="mov-tab-btn" data-mov-filter="VENDA" type="button">Vendas</button>
-                  <button class="mov-tab-btn" data-mov-filter="PROVENTO" type="button">Proventos</button>
+            <div class="catalog-header" style="margin-top:16px;margin-bottom:14px;">
+              <div class="catalog-left">
+                <div class="filter-tabs" role="tablist">
+                  <button class="ass-filter-btn active" data-ass-filter="TODAS" type="button">Todas</button>
+                  <button class="ass-filter-btn" data-ass-filter="ATIVAS" type="button">Ativas</button>
+                  <button class="ass-filter-btn" data-ass-filter="PAUSADAS" type="button">Pausadas</button>
                 </div>
               </div>
-
-              <div class="mov-summary-strip">
-                <div class="mov-kpi">
-                  <span>Proventos no mês</span>
-                  <strong id="mov-proventos-mes" class="mono positive">R$ 0,00</strong>
-                </div>
-                <div class="mov-kpi">
-                  <span>Total em proventos</span>
-                  <strong id="mov-proventos-total" class="mono">R$ 0,00</strong>
-                </div>
-                <div class="mov-kpi">
-                  <span>Lucro realizado</span>
-                  <strong id="mov-lucro-realizado" class="mono">R$ 0,00</strong>
-                </div>
+              <div class="catalog-right">
+                <span id="ass-count-label" class="count-label">0 assinaturas</span>
               </div>
-
-              <div id="cart-mov-lista" class="cart-mov-lista"></div>
             </div>
+
+            <div id="ass-empty-state" class="empty-state hidden">
+              <h2>Nenhuma assinatura cadastrada</h2>
+              <p>Clique em <strong>+ Nova Assinatura</strong> para controlar Netflix, Spotify, Game Pass, academia e despesas recorrentes.</p>
+            </div>
+
+            <div id="ass-cards-grid" class="ass-cards-grid"></div>
           </div>
         </section>
 
-        <!-- ================= CATÁLOGO CLEAN 2027 ================= -->
+        <!-- ================= CATÁLOGO (ESTOQUE & VENDAS + MINHA BIBLIOTECA) ================= -->
         <section id="dashboard-hero-section" class="finance-dashboard hidden">
-          <div class="kpi-grid">
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Investido (2027)</span></div>
-              <strong id="stat-total-preco" class="kpi-value mono">R$ 0,00</strong>
-              <span id="stat-total-jogos-sub" class="kpi-sub">0 itens • 0 em estoque</span>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Faturamento</span></div>
-              <strong id="stat-total-venda" class="kpi-value mono">R$ 0,00</strong>
-              <span id="stat-sold-sub" class="kpi-sub">0 vendas concluídas</span>
-            </article>
-            <article class="kpi-card">
-              <div class="kpi-head"><span class="kpi-label">Lucro Líquido</span></div>
-              <strong id="stat-lucro" class="kpi-value mono positive">R$ 0,00</strong>
-              <span id="stat-falta-sub" class="kpi-sub">Margem média 0%</span>
-            </article>
+          <div class="financas-topbar">
+            <div>
+              <h2 class="financas-title">Catálogo</h2>
+              <p id="catalogo-main-sub" class="financas-subtitle">Controle de itens em estoque, a caminho e vendas concluídas</p>
+            </div>
+            <div id="estoque-top-actions" class="financas-actions">
+              <button id="btn-limpar-catalogo" class="btn-mini btn-mini-danger" type="button" title="Apagar todos os itens">Limpar tudo</button>
+              <button id="btn-novo-jogo" class="btn-cta-white" type="button">+ Novo Item</button>
+            </div>
+            <div id="bib-top-actions" class="financas-actions hidden">
+              <button id="btn-bib-sortear" class="btn-mini btn-bib-dice" type="button">🎲 Escolha meu próximo jogo</button>
+              <button id="btn-bib-novo" class="btn-cta-white" type="button">+ Adicionar Jogo</button>
+            </div>
           </div>
 
-          <div class="recovery-card">
-            <div id="recovery-fill" class="recovery-fill" style="width: 0%"></div>
-            <div class="recovery-inner">
-              <div class="recovery-text">
-                <strong>Capital Recuperado</strong>
-                <span id="stat-recovery-sub" class="mono">0% do investimento</span>
-              </div>
-              <div id="stat-recovery-pct" class="recovery-pct mono">0%</div>
+          <div class="admin-subtabs catalogo-subtabs" role="tablist">
+            <button class="admin-subtab-btn cat-subtab-btn active" data-cat-subtab="estoque" type="button">Estoque &amp; Vendas</button>
+            <button class="admin-subtab-btn cat-subtab-btn" data-cat-subtab="biblioteca" type="button">Minha Biblioteca <span id="bib-tab-count" class="bib-tab-pill hidden">0</span></button>
+          </div>
+
+          <!-- KPIs de Estoque & Vendas -->
+          <div id="estoque-kpis-wrap">
+            <div class="kpi-grid">
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Investido</span></div>
+                <strong id="stat-total-preco" class="kpi-value mono">R$ 0,00</strong>
+                <span id="stat-total-jogos-sub" class="kpi-sub">0 itens • 0 em estoque</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Faturamento</span></div>
+                <strong id="stat-total-venda" class="kpi-value mono">R$ 0,00</strong>
+                <span id="stat-sold-sub" class="kpi-sub">0 vendas concluídas</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Lucro Líquido</span></div>
+                <strong id="stat-lucro" class="kpi-value mono positive">R$ 0,00</strong>
+                <span id="stat-falta-sub" class="kpi-sub">Margem média 0%</span>
+              </article>
             </div>
+
+            <div class="recovery-card">
+              <div id="recovery-fill" class="recovery-fill" style="width: 0%"></div>
+              <div class="recovery-inner">
+                <div class="recovery-text">
+                  <strong>Capital Recuperado</strong>
+                  <span id="stat-recovery-sub" class="mono">0% do investimento</span>
+                </div>
+                <div id="stat-recovery-pct" class="recovery-pct mono">0%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= MINHA BIBLIOTECA PESSOAL ================= -->
+          <div id="biblioteca-panel" class="hidden">
+            <div class="kpi-grid bib-kpi-grid">
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Biblioteca</span></div>
+                <strong id="bib-stat-total" class="kpi-value mono">0</strong>
+                <span id="bib-stat-fila" class="kpi-sub">0 quero jogar • 0 jogando</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Zerados</span></div>
+                <strong id="bib-stat-zerados" class="kpi-value mono positive">0</strong>
+                <span id="bib-stat-platinados" class="kpi-sub">0 platinados / 100%</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Horas Jogadas</span></div>
+                <strong id="bib-stat-horas" class="kpi-value mono">0h</strong>
+                <span class="kpi-sub">Tempo total registrado</span>
+              </article>
+              <article class="kpi-card">
+                <div class="kpi-head"><span class="kpi-label">Nota Média</span></div>
+                <strong id="bib-stat-nota" class="kpi-value mono">—</strong>
+                <span id="bib-stat-avaliados" class="kpi-sub">0 jogos avaliados</span>
+              </article>
+            </div>
+
+            <div class="catalog-header bib-toolbar">
+              <div class="catalog-left">
+                <div class="filter-tabs" role="tablist">
+                  <button class="bib-filter-btn active" data-bib-status="TODOS" type="button">Todos</button>
+                  <button class="bib-filter-btn" data-bib-status="QUERO_JOGAR" type="button">Quero Jogar</button>
+                  <button class="bib-filter-btn" data-bib-status="JOGANDO" type="button">Jogando</button>
+                  <button class="bib-filter-btn" data-bib-status="ZERADO" type="button">Zerados</button>
+                  <button class="bib-filter-btn" data-bib-status="PLATINADO" type="button">Platinados</button>
+                </div>
+              </div>
+              <div class="catalog-right bib-selects">
+                <select id="bib-filter-plataforma" class="fin-select" aria-label="Filtrar por plataforma">
+                  <option value="TODAS">Todas plataformas</option>
+                  <option value="PS5">PS5</option>
+                  <option value="PS4">PS4</option>
+                  <option value="PC">PC</option>
+                  <option value="Xbox">Xbox</option>
+                  <option value="Switch">Switch</option>
+                  <option value="Mobile">Mobile</option>
+                </select>
+                <select id="bib-filter-genero" class="fin-select" aria-label="Filtrar por gênero">
+                  <option value="TODOS">Todos gêneros</option>
+                  <option value="Ação / Aventura">Ação / Aventura</option>
+                  <option value="RPG">RPG</option>
+                  <option value="FPS / Tiro">FPS / Tiro</option>
+                  <option value="Esporte">Esporte</option>
+                  <option value="Corrida">Corrida</option>
+                  <option value="Terror">Terror</option>
+                  <option value="Luta">Luta</option>
+                  <option value="Indie / Plataforma">Indie / Plataforma</option>
+                  <option value="Estratégia">Estratégia</option>
+                  <option value="Outro">Outro</option>
+                </select>
+                <span id="bib-count-label" class="count-label">0 jogos</span>
+              </div>
+            </div>
+
+            <div id="bib-empty-state" class="empty-state hidden">
+              <h2>Sua biblioteca está vazia</h2>
+              <p>Clique em <strong>+ Adicionar Jogo</strong> para registrar jogos zerados, jogando ou na sua lista de desejos.</p>
+            </div>
+
+            <div id="bib-cards-grid" class="cards-grid cards-grid-compact"></div>
           </div>
         </section>
 
         <section id="catalog-section" class="catalog-section hidden">
           <div class="catalog-header">
             <div class="catalog-left">
-              <h3 id="catalog-title">Catálogo 2027</h3>
+              <h3 id="catalog-title">Itens</h3>
               <div class="filter-tabs" role="tablist">
                 <button class="tab-btn active" data-filter="todos" type="button">Todos</button>
                 <button class="tab-btn" data-filter="estoque" type="button">Em Estoque</button>
+                <button class="tab-btn" data-filter="chegando" type="button">Está Chegando</button>
                 <button class="tab-btn" data-filter="vendidos" type="button">Vendidos</button>
               </div>
             </div>
 
             <div class="catalog-right">
               <span id="table-count" class="count-label">0 itens</span>
-              <button id="btn-limpar-catalogo" class="btn-mini danger" type="button" title="Apagar todos os itens para começar planilha limpa">Limpar tudo</button>
               <div class="view-switch" role="group" aria-label="Modo de visualização">
                 <button id="btn-view-grid" class="view-btn active" type="button" title="Grade">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -558,8 +641,8 @@
           </div>
 
           <div id="empty-state" class="empty-state hidden">
-            <h2>Planilha 2027 limpa!</h2>
-            <p>Clique em <strong>+ Novo Item</strong> no topo para cadastrar seu primeiro item da nova planilha.</p>
+            <h2>Catálogo vazio!</h2>
+            <p>Clique em <strong>+ Novo Item</strong> para cadastrar seu primeiro item.</p>
           </div>
 
           <div id="cards-grid" class="cards-grid cards-grid-compact"></div>
@@ -568,12 +651,11 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th class="col-lote">Lote</th>
                   <th class="col-nome">Item</th>
                   <th class="col-money">Valor Pago</th>
                   <th class="col-money">Valor Venda</th>
                   <th class="col-money">Lucro</th>
-                  <th class="col-status">Status</th>
+                  <th class="col-status">Situação</th>
                   <th class="col-actions">Ações</th>
                 </tr>
               </thead>
@@ -669,6 +751,128 @@
             <div id="social-usuarios-lista" class="social-usuarios-lista"></div>
           </div>
         </section>
+
+        <!-- ================= BLOCO DE NOTAS INTELIGENTE ================= -->
+        <section id="notas-view" class="financas-view hidden">
+          <div class="financas-topbar">
+            <div>
+              <h2 class="financas-title">Bloco de Notas</h2>
+              <p class="financas-subtitle">Anotações rápidas, ideias, links, estudos e lembretes</p>
+            </div>
+            <div class="financas-actions">
+              <button id="btn-nova-nota" class="btn-cta-white" type="button">+ Nova Nota</button>
+            </div>
+          </div>
+
+          <!-- Captura Rápida -->
+          <form id="form-nota-rapida" class="nota-quick-bar">
+            <input id="nota-quick-titulo" class="field-input" type="text" placeholder="Escreva uma ideia rápida, lembrete ou cole um link..." autocomplete="off" />
+            <select id="nota-quick-cat" class="fin-select" aria-label="Categoria da nota rápida">
+              <option value="IDEIA">💡 Ideia</option>
+              <option value="ESTUDO">📚 Estudo</option>
+              <option value="LINK">🔗 Link</option>
+              <option value="LEMBRETE">⏰ Lembrete</option>
+              <option value="GERAL" selected>📝 Geral</option>
+            </select>
+            <button class="btn-modal-primary" type="submit" style="white-space:nowrap;">Salvar</button>
+          </form>
+
+          <div class="catalog-header" style="margin-bottom:14px;">
+            <div class="catalog-left">
+              <div class="filter-tabs" role="tablist">
+                <button class="nota-filter-btn active" data-nota-cat="TODAS" type="button">Todas</button>
+                <button class="nota-filter-btn" data-nota-cat="IDEIA" type="button">Ideias</button>
+                <button class="nota-filter-btn" data-nota-cat="ESTUDO" type="button">Estudos</button>
+                <button class="nota-filter-btn" data-nota-cat="LINK" type="button">Links</button>
+                <button class="nota-filter-btn" data-nota-cat="LEMBRETE" type="button">Lembretes</button>
+                <button class="nota-filter-btn" data-nota-cat="GERAL" type="button">Geral</button>
+              </div>
+            </div>
+            <div class="catalog-right nota-search-right">
+              <input id="nota-busca-input" class="field-input nota-search-input" type="text" placeholder="Buscar notas..." autocomplete="off" />
+              <span id="nota-count-label" class="count-label">0 notas</span>
+            </div>
+          </div>
+
+          <div id="notas-empty-state" class="empty-state hidden">
+            <h2>Nenhuma nota ainda</h2>
+            <p>Digite na barra rápida acima ou clique em <strong>+ Nova Nota</strong> para salvar ideias, estudos, links e lembretes.</p>
+          </div>
+
+          <div id="notas-grid" class="notas-grid"></div>
+        </section>
+
+        <!-- ================= NEXUS IA (INTELIGÊNCIA ARTIFICIAL) ================= -->
+        <section id="ia-view" class="financas-view hidden">
+          <div class="financas-topbar">
+            <div>
+              <h2 class="financas-title">Nexus IA</h2>
+              <p class="financas-subtitle">Assistente conectado aos seus investimentos, assinaturas, jogos, notas e notícias ao vivo</p>
+            </div>
+            <div class="financas-actions">
+              <button id="btn-ia-limpar" class="btn-mini" type="button">Limpar conversa</button>
+            </div>
+          </div>
+
+          <div class="ia-presets-grid">
+            <button class="ia-preset-card" data-ia-modo="RESUMO_NOTICIAS" type="button">
+              <span class="ia-preset-ico">📰</span>
+              <div>
+                <strong>Resumo de Notícias</strong>
+                <span>Resumo diário de Mercado e Games</span>
+              </div>
+            </button>
+            <button class="ia-preset-card" data-ia-modo="FINANCEIRO" type="button">
+              <span class="ia-preset-ico">📈</span>
+              <div>
+                <strong>Assistente Financeiro</strong>
+                <span>Análise e projeção da carteira</span>
+              </div>
+            </button>
+            <button class="ia-preset-card" data-ia-modo="PESQUISA" type="button">
+              <span class="ia-preset-ico">🔍</span>
+              <div>
+                <strong>Pesquisa Inteligente</strong>
+                <span>Busca em jogos, notas e finanças</span>
+              </div>
+            </button>
+            <button class="ia-preset-card" data-ia-modo="GASTOS" type="button">
+              <span class="ia-preset-ico">💳</span>
+              <div>
+                <strong>Análise de Gastos</strong>
+                <span>Assinaturas recorrentes e despesas</span>
+              </div>
+            </button>
+            <button class="ia-preset-card" data-ia-modo="JOGOS" type="button">
+              <span class="ia-preset-ico">🎮</span>
+              <div>
+                <strong>Assistente de Jogos</strong>
+                <span>Recomendações pelo seu histórico</span>
+              </div>
+            </button>
+            <button class="ia-preset-card" data-ia-modo="SEMANAL" type="button">
+              <span class="ia-preset-ico">📊</span>
+              <div>
+                <strong>Resumo Semanal</strong>
+                <span>Relatório completo do seu Nexus K</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="ia-chat-shell">
+            <div id="ia-chat-log" class="ia-chat-log">
+              <div class="ia-welcome-empty">
+                <div class="ia-welcome-badge">✦ NEXUS IA</div>
+                <h3>Como posso te ajudar hoje?</h3>
+                <p>Clique em um dos atalhos acima ou faça qualquer pergunta abaixo — por exemplo: <em>"Quanto minha carteira rende até 2028 aportando R$ 1.750/mês?"</em> ou <em>"Quais jogos eu tenho abaixo de R$ 50?"</em></p>
+              </div>
+            </div>
+            <form id="form-ia-prompt" class="ia-prompt-bar">
+              <input id="ia-prompt-input" class="field-input" type="text" placeholder="Pergunte sobre sua carteira, gastos, jogos, notas ou notícias..." autocomplete="off" />
+              <button id="btn-ia-enviar" class="btn-modal-primary" type="submit">Enviar</button>
+            </form>
+          </div>
+        </section>
       </main>
     </div>
 
@@ -732,12 +936,14 @@
         </svg>
         <span>Catálogo</span>
       </button>
-      <button class="dock-btn" data-nav="perfil" type="button">
+      <button class="dock-btn" data-nav="notas" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
         </svg>
-        <span>Perfil</span>
+        <span>Notas</span>
       </button>
       <button id="dock-btn-chat" class="dock-btn" type="button" style="position:relative;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -764,28 +970,24 @@
       <div class="modal-header">
         <div>
           <h2 id="modal-jogo-title">Novo Item</h2>
-          <p class="modal-subtitle">Informe os dados do lote, valor pago e capa</p>
+          <p class="modal-subtitle">Informe o nome, situação, valor e capa do item</p>
         </div>
         <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
       </div>
       <form id="form-jogo">
         <input type="hidden" id="input-id" />
-        <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="input-id-lote">Lote</label>
-            <input id="input-id-lote" class="field-input mono" type="number" min="1" step="1" placeholder="1" required />
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="input-status">Situação</label>
-            <label class="checkbox-card" for="input-status">
-              <input id="input-status" type="checkbox" />
-              <span id="label-status-text">Em estoque</span>
-            </label>
-          </div>
-        </div>
         <div class="field-group">
           <label class="field-label" for="input-nome">Nome do Item</label>
           <input id="input-nome" class="field-input" type="text" placeholder="Ex: Elden Ring" autocomplete="off" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="input-situacao">Situação</label>
+          <select id="input-situacao" class="field-input">
+            <option value="ESTOQUE">Em estoque</option>
+            <option value="CHEGANDO">Está chegando</option>
+            <option value="VENDIDO">Vendido</option>
+          </select>
+          <span id="situacao-chegando-hint" class="field-hint hidden">Itens em "Está chegando" não entram na contabilidade até irem para Estoque ou Vendido.</span>
         </div>
         <div class="field-row">
           <div class="field-group">
@@ -1013,7 +1215,7 @@
         </div>
         <div class="field-group">
           <label class="field-label" for="admin-new-email">E-mail (Login)</label>
-          <input id="admin-new-email" class="field-input" type="email" placeholder="usuario@gmail.com" required />
+          <input id="admin-new-email" class="field-input" type="email" placeholder="Email address" required />
         </div>
         <div class="field-group">
           <label class="field-label" for="admin-new-senha">Senha (mín. 6 caracteres)</label>
@@ -1110,6 +1312,296 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="/app.js?v=43"></script>
+  <!-- Modal: Adicionar / Editar Jogo da Minha Biblioteca -->
+  <div id="modal-bib-jogo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-bib-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-bib-title">Adicionar Jogo</h2>
+          <p class="modal-subtitle">Controle pessoal de status, plataforma, horas e avaliação</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-bib-jogo">
+        <input type="hidden" id="bib-input-id" />
+        <div class="field-group">
+          <label class="field-label" for="bib-input-nome">Nome do Jogo</label>
+          <input id="bib-input-nome" class="field-input" type="text" placeholder="Ex: God of War Ragnarök" autocomplete="off" required />
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="bib-input-status">Status</label>
+            <select id="bib-input-status" class="field-input">
+              <option value="QUERO_JOGAR">Quero Jogar</option>
+              <option value="JOGANDO">Jogando</option>
+              <option value="ZERADO">Zerado</option>
+              <option value="PLATINADO">Platinado / 100%</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="bib-input-plataforma">Plataforma</label>
+            <select id="bib-input-plataforma" class="field-input">
+              <option value="PS5">PS5</option>
+              <option value="PS4">PS4</option>
+              <option value="PC">PC</option>
+              <option value="Xbox">Xbox</option>
+              <option value="Switch">Switch</option>
+              <option value="Mobile">Mobile</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="bib-input-genero">Gênero</label>
+            <select id="bib-input-genero" class="field-input">
+              <option value="Ação / Aventura">Ação / Aventura</option>
+              <option value="RPG">RPG</option>
+              <option value="FPS / Tiro">FPS / Tiro</option>
+              <option value="Esporte">Esporte</option>
+              <option value="Corrida">Corrida</option>
+              <option value="Terror">Terror</option>
+              <option value="Luta">Luta</option>
+              <option value="Indie / Plataforma">Indie / Plataforma</option>
+              <option value="Estratégia">Estratégia</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="bib-input-duracao">Duração estimada</label>
+            <select id="bib-input-duracao" class="field-input">
+              <option value="CURTO">Curto (&lt; 10h)</option>
+              <option value="MEDIO" selected>Médio (10h – 30h)</option>
+              <option value="LONGO">Longo (30h+)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="bib-input-horas">Horas Jogadas</label>
+            <input id="bib-input-horas" class="field-input mono" type="number" step="0.5" min="0" placeholder="0" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="bib-input-nota">Nota Pessoal (0 a 10)</label>
+            <input id="bib-input-nota" class="field-input mono" type="number" step="0.5" min="0" max="10" placeholder="Ex: 9.5" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="bib-input-img">URL da Capa (opcional)</label>
+          <input id="bib-input-img" class="field-input" type="url" placeholder="https://..." autocomplete="off" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
+          <button class="btn-modal-primary" type="submit">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Escolha meu próximo jogo -->
+  <div id="modal-bib-sorteio" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-bib-sorteio-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-bib-sorteio-title">🎲 Escolha meu próximo jogo</h2>
+          <p class="modal-subtitle">Sorteia aleatoriamente entre os jogos pendentes ("Quero Jogar")</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="bib-sorteio-filters">
+        <div class="field-group">
+          <label class="field-label" for="sorteio-plataforma">Plataforma</label>
+          <select id="sorteio-plataforma" class="field-input">
+            <option value="TODAS">Qualquer</option>
+            <option value="PS5">PS5</option>
+            <option value="PS4">PS4</option>
+            <option value="PC">PC</option>
+            <option value="Xbox">Xbox</option>
+            <option value="Switch">Switch</option>
+            <option value="Mobile">Mobile</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="sorteio-genero">Gênero</label>
+          <select id="sorteio-genero" class="field-input">
+            <option value="TODOS">Qualquer</option>
+            <option value="Ação / Aventura">Ação / Aventura</option>
+            <option value="RPG">RPG</option>
+            <option value="FPS / Tiro">FPS / Tiro</option>
+            <option value="Esporte">Esporte</option>
+            <option value="Corrida">Corrida</option>
+            <option value="Terror">Terror</option>
+            <option value="Luta">Luta</option>
+            <option value="Indie / Plataforma">Indie / Plataforma</option>
+            <option value="Estratégia">Estratégia</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="sorteio-duracao">Duração</label>
+          <select id="sorteio-duracao" class="field-input">
+            <option value="TODAS">Qualquer</option>
+            <option value="CURTO">Curto (&lt; 10h)</option>
+            <option value="MEDIO">Médio (10h – 30h)</option>
+            <option value="LONGO">Longo (30h+)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="bib-sorteio-resultado" class="bib-sorteio-result">
+        <span class="bib-sorteio-placeholder">Clique em <strong>Sortear</strong> para escolher seu próximo jogo!</span>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-sorteio-comecar" class="btn-modal-ghost hidden" type="button">▶ Começar a jogar</button>
+        <button id="btn-sorteio-rodar" class="btn-modal-primary" type="button">🎲 Sortear jogo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nova / Editar Assinatura -->
+  <div id="modal-assinatura" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-ass-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-ass-title">Nova Assinatura</h2>
+          <p class="modal-subtitle">Escolha um serviço rápido ou cadastre qualquer despesa recorrente</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="ass-presets-row" id="ass-presets-row">
+        <button type="button" class="ass-preset-chip" data-preset-nome="Netflix" data-preset-cat="STREAMING" data-preset-val="44.90">Netflix</button>
+        <button type="button" class="ass-preset-chip" data-preset-nome="Spotify" data-preset-cat="MUSICA" data-preset-val="21.90">Spotify</button>
+        <button type="button" class="ass-preset-chip" data-preset-nome="Xbox Game Pass" data-preset-cat="GAMES" data-preset-val="59.99">Game Pass</button>
+        <button type="button" class="ass-preset-chip" data-preset-nome="PS Plus" data-preset-cat="GAMES" data-preset-val="43.90">PS Plus</button>
+        <button type="button" class="ass-preset-chip" data-preset-nome="Amazon Prime" data-preset-cat="STREAMING" data-preset-val="19.90">Prime</button>
+        <button type="button" class="ass-preset-chip" data-preset-nome="YouTube Premium" data-preset-cat="STREAMING" data-preset-val="24.90">YouTube</button>
+        <button type="button" class="ass-preset-chip" data-preset-nome="iCloud+" data-preset-cat="SOFTWARE" data-preset-val="14.90">iCloud+</button>
+        <button type="button" class="ass-preset-chip" data-preset-nome="ChatGPT Plus" data-preset-cat="SOFTWARE" data-preset-val="99.90">ChatGPT</button>
+      </div>
+      <form id="form-assinatura">
+        <input type="hidden" id="ass-input-id" />
+        <div class="field-group">
+          <label class="field-label" for="ass-input-nome">Serviço / Despesa</label>
+          <input id="ass-input-nome" class="field-input" type="text" placeholder="Ex: Netflix, Academia, Internet..." autocomplete="off" required />
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="ass-input-categoria">Categoria</label>
+            <select id="ass-input-categoria" class="field-input">
+              <option value="STREAMING">Streaming</option>
+              <option value="GAMES">Games</option>
+              <option value="MUSICA">Música</option>
+              <option value="SOFTWARE">Software / Nuvem</option>
+              <option value="CASA">Casa / Internet</option>
+              <option value="SAUDE">Saúde / Academia</option>
+              <option value="OUTRO">Outro</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ass-input-ciclo">Cobrança</label>
+            <select id="ass-input-ciclo" class="field-input">
+              <option value="MENSAL">Mensal</option>
+              <option value="ANUAL">Anual</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="ass-input-valor">Valor (R$)</label>
+            <input id="ass-input-valor" class="field-input mono" type="number" step="0.01" min="0" placeholder="0.00" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ass-input-dia">Dia da cobrança</label>
+            <input id="ass-input-dia" class="field-input mono" type="number" min="1" max="31" placeholder="10" value="10" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="ass-input-obs">Observação (opcional)</label>
+          <input id="ass-input-obs" class="field-input" type="text" placeholder="Ex: Plano família dividido com 2 pessoas" autocomplete="off" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
+          <button class="btn-modal-primary" type="submit">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nova / Editar Nota -->
+  <div id="modal-nota" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-nota-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-nota-title">Nova Nota</h2>
+          <p class="modal-subtitle">Salve ideias, resumos de estudo, links úteis e lembretes</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="form-nota">
+        <input type="hidden" id="nota-input-id" />
+        <div class="field-row">
+          <div class="field-group" style="flex:2;">
+            <label class="field-label" for="nota-input-titulo">Título</label>
+            <input id="nota-input-titulo" class="field-input" type="text" placeholder="Ex: Ideias de projeto, resumo..." autocomplete="off" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="nota-input-categoria">Categoria</label>
+            <select id="nota-input-categoria" class="field-input">
+              <option value="IDEIA">Ideia</option>
+              <option value="ESTUDO">Estudo</option>
+              <option value="LINK">Link</option>
+              <option value="LEMBRETE">Lembrete</option>
+              <option value="GERAL" selected>Geral</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="nota-input-conteudo">Conteúdo</label>
+          <textarea id="nota-input-conteudo" class="field-input nota-textarea" rows="5" placeholder="Escreva suas anotações aqui..."></textarea>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="nota-input-link">Link relacionado (opcional)</label>
+          <input id="nota-input-link" class="field-input" type="url" placeholder="https://..." autocomplete="off" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
+          <button class="btn-modal-primary" type="submit">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Ler Print de Investimento com IA (Conferência antes de salvar) -->
+  <div id="modal-ia-print" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-ia-print-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-ia-print-title">📷 Ler Print com IA</h2>
+          <p class="modal-subtitle">Envie ou cole (Ctrl+V) o print da corretora — a IA monta tudo para você conferir antes de salvar</p>
+        </div>
+        <button class="modal-close" data-close-modal type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <label id="ia-print-dropzone" class="ia-print-dropzone" for="ia-print-file">
+        <input id="ia-print-file" type="file" accept="image/*" class="hidden" />
+        <img id="ia-print-preview" class="ia-print-preview hidden" alt="Prévia do print" />
+        <div id="ia-print-placeholder" class="ia-print-placeholder">
+          <span class="ia-print-ico">📷</span>
+          <strong>Clique para escolher o print ou cole com Ctrl + V</strong>
+          <span>Nubank, BTG, Clear, XP, Rico, Mercado Bitcoin, Binance, Avenue, Tesouro...</span>
+        </div>
+      </label>
+
+      <div id="ia-print-status" class="ia-print-status hidden"></div>
+      <div id="ia-print-itens-list" class="ia-print-itens-list"></div>
+
+      <div class="modal-actions">
+        <button class="btn-modal-ghost" data-close-modal type="button">Cancelar</button>
+        <button id="btn-ia-print-confirmar" class="btn-modal-primary hidden" type="button">✓ Confirmar e Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=51" defer></script>
 </body>
 </html>
