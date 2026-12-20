@@ -2403,10 +2403,11 @@ function renderNoticiasMercadoList(noticias, cat = activeMarketNewsCat) {
   lote.forEach((n) => els.marketNewsList.appendChild(criarCardNoticiaEditorial(n, false)));
 }
 
-async function carregarNoticiasPorCategoria(cat) {
+async function carregarNoticiasPorCategoria(cat, tentativa = 0) {
   const cacheKey = `noticias_v5_${cat}`;
   const cached = lerCache(cacheKey);
-  if (Array.isArray(cached) && cached.length > 0) {
+  const tinhaCache = Array.isArray(cached) && cached.length > 0;
+  if (tinhaCache) {
     if (cat === "jogos") renderNoticiasJogosHome(cached);
     else renderNoticiasMercadoList(cached, cat);
   }
@@ -2416,8 +2417,21 @@ async function carregarNoticiasPorCategoria(cat) {
       salvarCache(cacheKey, noticias.slice(0, 15));
       if (cat === "jogos") renderNoticiasJogosHome(noticias.slice(0, 15));
       else renderNoticiasMercadoList(noticias.slice(0, 15), cat);
+      return;
     }
+    throw new Error("Sem notícias retornadas");
   } catch {
+    tabFreshness.noticias = 0;
+    if (tentativa < 1) {
+      setTimeout(() => carregarNoticiasPorCategoria(cat, tentativa + 1), 2200);
+      return;
+    }
+    if (!tinhaCache) {
+      const target = cat === "jogos" ? document.getElementById("home-news-jogos") : els.marketNewsList;
+      if (target && (cat === "jogos" || cat === activeMarketNewsCat)) {
+        target.innerHTML = `<div class="cat-empty">Não foi possível carregar agora. Clique em <strong>↻ Atualizar</strong> para tentar novamente.</div>`;
+      }
+    }
   }
 }
 

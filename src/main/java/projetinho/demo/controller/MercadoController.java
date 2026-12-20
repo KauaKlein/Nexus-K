@@ -1,5 +1,6 @@
 package projetinho.demo.controller;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -168,6 +169,20 @@ public class MercadoController {
     private static final Pattern REGEX_IMG_SRC = Pattern.compile("<img[^>]+src=[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
     private record NewsCache(List<Map<String, String>> itens, Instant expiraEm) {}
     private final Map<String, NewsCache> cacheNoticiasPorCat = new ConcurrentHashMap<>();
+    private final Map<String, NewsCache> cacheFeedBruto = new ConcurrentHashMap<>();
+
+    @PostConstruct
+    public void preAquecerNoticias() {
+        CompletableFuture.runAsync(() -> {
+            try {
+                listarNoticias("jogos");
+                listarNoticias("investimentos");
+                listarNoticias("economia");
+                listarNoticias("negocios");
+            } catch (Exception ignored) {
+            }
+        });
+    }
 
     private static final List<String> PALAVRAS_BLOQUEADAS = List.of(
             "turismo", "cavalo", "cavalos", "gastronomia", "culinária", "culinaria", "receita",
@@ -306,6 +321,31 @@ public class MercadoController {
     private void buscarFeedRss(String url, String fontePadrao, String catKey,
                                List<Map<String, String>> destino, Set<String> titulosVistos) {
         try {
+            List<Map<String, String>> itensBrutos = obterFeedBrutoComCache(url, fontePadrao);
+            for (Map<String, String> item : itensBrutos) {
+                if (destino.size() >= MAX_NOTICIAS) break;
+                String titulo = item.getOrDefault("titulo", "");
+                if (titulo.isBlank()) continue;
+                if (!noticiaPertenceCategoria(titulo, catKey)) continue;
+
+                String chave = titulo.toLowerCase();
+                if (!titulosVistos.add(chave)) continue;
+
+                Map<String, String> copia = new LinkedHashMap<>(item);
+                copia.put("categoria", catKey.toUpperCase());
+                destino.add(copia);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private List<Map<String, String>> obterFeedBrutoComCache(String url, String fontePadrao) {
+        NewsCache cached = cacheFeedBruto.get(url);
+        if (cached != null && !cached.itens().isEmpty() && Instant.now().isBefore(cached.expiraEm())) {
+            return cached.itens();
+        }
+        List<Map<String, String>> lista = new ArrayList<>();
+        try {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .timeout(Duration.ofSeconds(4))
@@ -314,7 +354,7 @@ public class MercadoController {
                     .build();
 
             HttpResponse<InputStream> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofInputStream());
-            if (resp.statusCode() != 200) return;
+            if (resp.statusCode() != 200) return cached != null ? cached.itens() : lista;
 
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -322,7 +362,8 @@ public class MercadoController {
             Document doc = factory.newDocumentBuilder().parse(resp.body());
             NodeList items = doc.getElementsByTagName("item");
 
-            for (int i = 0; i < items.getLength() && destino.size() < MAX_NOTICIAS; i++) {
+            int limite = Math.min(items.getLength(), 60);
+            for (int i = 0; i < limite; i++) {
                 Element el = (Element) items.item(i);
                 String tituloBruto = getTagText(el, "title").trim();
                 String link = getTagText(el, "link").trim();
@@ -338,25 +379,20 @@ public class MercadoController {
                     titulo = tituloBruto.substring(0, idx).trim();
                 }
 
-                if (!noticiaPertenceCategoria(titulo, catKey)) continue;
-
-                String chave = titulo.toLowerCase();
-                if (!titulosVistos.add(chave)) continue;
-
-                String imagem = extrairImagemRss(el);
-                String pubDate = getTagText(el, "pubDate").trim();
-
                 Map<String, String> noticia = new LinkedHashMap<>();
                 noticia.put("titulo", titulo);
                 noticia.put("fonte", fonte.isBlank() ? fontePadrao : fonte);
                 noticia.put("link", link);
-                noticia.put("data", pubDate);
-                noticia.put("imagem", imagem);
-                noticia.put("categoria", catKey.toUpperCase());
-                destino.add(noticia);
+                noticia.put("data", getTagText(el, "pubDate").trim());
+                noticia.put("imagem", extrairImagemRss(el));
+                lista.add(noticia);
+            }
+            if (!lista.isEmpty()) {
+                cacheFeedBruto.put(url, new NewsCache(lista, Instant.now().plus(Duration.ofMinutes(20))));
             }
         } catch (Exception ignored) {
         }
+        return !lista.isEmpty() ? lista : (cached != null ? cached.itens() : List.of());
     }
 
     private String extrairImagemRss(Element item) {
