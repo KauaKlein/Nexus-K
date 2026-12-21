@@ -4,6 +4,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import projetinho.demo.entity.*;
@@ -16,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @RestController
@@ -37,6 +39,8 @@ public class NexusIaController {
     private final JogoBibliotecaRepository bibliotecaRepo;
     private final NotaRapidaRepository notaRepo;
     private final MercadoController mercadoController;
+    private final IaConversaRepository iaConversaRepo;
+    private final IaMensagemRepository iaMensagemRepo;
 
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -49,7 +53,9 @@ public class NexusIaController {
                              ItemCadastradoRepository itemRepo,
                              JogoBibliotecaRepository bibliotecaRepo,
                              NotaRapidaRepository notaRepo,
-                             MercadoController mercadoController) {
+                             MercadoController mercadoController,
+                             IaConversaRepository iaConversaRepo,
+                             IaMensagemRepository iaMensagemRepo) {
         this.authHelper = authHelper;
         this.carteiraRepo = carteiraRepo;
         this.assinaturaRepo = assinaturaRepo;
@@ -57,6 +63,85 @@ public class NexusIaController {
         this.bibliotecaRepo = bibliotecaRepo;
         this.notaRepo = notaRepo;
         this.mercadoController = mercadoController;
+        this.iaConversaRepo = iaConversaRepo;
+        this.iaMensagemRepo = iaMensagemRepo;
+    }
+
+    // ================= CONVERSAS DA NEXUS IA =================
+
+    @GetMapping("/conversas")
+    public List<IaConversa> listarConversas() {
+        Usuario user = authHelper.getUsuarioLogado();
+        return iaConversaRepo.findByUsuarioIdOrderByFavoritaDescAtualizadaEmDesc(user.getId());
+    }
+
+    @PostMapping("/conversas")
+    public IaConversa criarConversa(@RequestBody(required = false) Map<String, Object> body) {
+        Usuario user = authHelper.getUsuarioLogado();
+        String titulo = body != null && body.get("titulo") != null
+                ? String.valueOf(body.get("titulo")).trim()
+                : "";
+        if (titulo.isEmpty()) titulo = "Nova conversa";
+        if (titulo.length() > 160) titulo = titulo.substring(0, 160);
+
+        IaConversa conv = new IaConversa();
+        conv.setUsuarioId(user.getId());
+        conv.setTitulo(titulo);
+        conv.setFavorita(false);
+        LocalDateTime now = LocalDateTime.now();
+        conv.setCriadaEm(now);
+        conv.setAtualizadaEm(now);
+        return iaConversaRepo.save(conv);
+    }
+
+    @GetMapping("/conversas/{id}/mensagens")
+    public Map<String, Object> listarMensagensConversa(@PathVariable Long id) {
+        Usuario user = authHelper.getUsuarioLogado();
+        IaConversa conv = iaConversaRepo.findByIdAndUsuarioId(id, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversa não encontrada."));
+        List<IaMensagem> mensagens = iaMensagemRepo.findByConversaIdOrderByIdAsc(conv.getId());
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("conversa", conv);
+        out.put("mensagens", mensagens);
+        return out;
+    }
+
+    @PatchMapping("/conversas/{id}")
+    public IaConversa atualizarConversa(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Usuario user = authHelper.getUsuarioLogado();
+        IaConversa conv = iaConversaRepo.findByIdAndUsuarioId(id, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversa não encontrada."));
+
+        if (body.containsKey("titulo") && body.get("titulo") != null) {
+            String novoTitulo = String.valueOf(body.get("titulo")).trim();
+            if (novoTitulo.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O nome da conversa não pode ficar vazio.");
+            }
+            if (novoTitulo.length() > 160) novoTitulo = novoTitulo.substring(0, 160);
+            conv.setTitulo(novoTitulo);
+        }
+        if (body.containsKey("favorita") && body.get("favorita") != null) {
+            conv.setFavorita(Boolean.TRUE.equals(body.get("favorita")) || "true".equalsIgnoreCase(String.valueOf(body.get("favorita"))));
+        }
+        return iaConversaRepo.save(conv);
+    }
+
+    @DeleteMapping("/conversas/{id}")
+    @Transactional
+    public Map<String, Object> excluirConversa(@PathVariable Long id) {
+        Usuario user = authHelper.getUsuarioLogado();
+        IaConversa conv = iaConversaRepo.findByIdAndUsuarioId(id, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversa não encontrada."));
+        iaMensagemRepo.deleteByConversaId(conv.getId());
+        iaConversaRepo.delete(conv);
+        return Map.of("ok", true);
+    }
+
+    private String gerarTituloConversa(String pergunta) {
+        String limpo = pergunta == null ? "" : pergunta.replaceAll("\\s+", " ").trim();
+        if (limpo.isEmpty()) return "Nova conversa";
+        if (limpo.length() <= 54) return limpo;
+        return limpo.substring(0, 51).trim() + "...";
     }
 
     @PostMapping("/perguntar")
@@ -74,6 +159,42 @@ public class NexusIaController {
         String pergunta = String.valueOf(body.getOrDefault("pergunta", "")).trim();
         if (pergunta.isEmpty()) {
             pergunta = promptPadraoPorModo(modo);
+        }
+
+        IaConversa conversa = null;
+        Object convIdObj = body.get("conversaId");
+        if (convIdObj != null && !String.valueOf(convIdObj).isBlank() && !"null".equalsIgnoreCase(String.valueOf(convIdObj))) {
+            try {
+                Long convId = Long.valueOf(String.valueOf(convIdObj));
+                conversa = iaConversaRepo.findByIdAndUsuarioId(convId, user.getId()).orElse(null);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        if (conversa == null) {
+            conversa = new IaConversa();
+            conversa.setUsuarioId(user.getId());
+            conversa.setTitulo(gerarTituloConversa(pergunta));
+            conversa.setFavorita(false);
+            LocalDateTime now = LocalDateTime.now();
+            conversa.setCriadaEm(now);
+            conversa.setAtualizadaEm(now);
+            conversa = iaConversaRepo.save(conversa);
+        } else if ("Nova conversa".equals(conversa.getTitulo())) {
+            conversa.setTitulo(gerarTituloConversa(pergunta));
+        }
+
+        List<IaMensagem> anteriores = iaMensagemRepo.findByConversaIdOrderByIdAsc(conversa.getId());
+        StringBuilder historicoSb = new StringBuilder();
+        if (!anteriores.isEmpty()) {
+            int inicio = Math.max(0, anteriores.size() - 10);
+            historicoSb.append("\n=== HISTÓRICO RECENTE DESTA CONVERSA ===\n");
+            for (int i = inicio; i < anteriores.size(); i++) {
+                IaMensagem m = anteriores.get(i);
+                String quem = "user".equals(m.getRole()) ? "Usuário" : "Nexus IA";
+                String txt = m.getConteudo() != null ? m.getConteudo() : "";
+                if (txt.length() > 900) txt = txt.substring(0, 900) + "...";
+                historicoSb.append(quem).append(": ").append(txt).append("\n");
+            }
         }
 
         String primeiroNome = user.getNome() != null && !user.getNome().isBlank()
@@ -94,13 +215,38 @@ public class NexusIaController {
                 %s
                 """.formatted(primeiroNome, LocalDate.now(), contexto);
 
-        String fullPrompt = instrucaoSistema + "\n=== SOLICITAÇÃO DO USUÁRIO ===\n" + pergunta;
+        String fullPrompt = instrucaoSistema + historicoSb + "\n=== SOLICITAÇÃO DO USUÁRIO ===\n" + pergunta;
 
         Map<String, String> res = chamarGemini(fullPrompt);
+        String modeloUsado = res.getOrDefault("modelo", "Gemini");
+        String respostaTexto = res.getOrDefault("texto", "Sem resposta.");
+
+        LocalDateTime agora = LocalDateTime.now();
+        IaMensagem msgUser = new IaMensagem();
+        msgUser.setConversaId(conversa.getId());
+        msgUser.setRole("user");
+        msgUser.setConteudo(pergunta);
+        msgUser.setMeta("Você");
+        msgUser.setCriadaEm(agora);
+        iaMensagemRepo.save(msgUser);
+
+        IaMensagem msgIa = new IaMensagem();
+        msgIa.setConversaId(conversa.getId());
+        msgIa.setRole("assistant");
+        msgIa.setConteudo(respostaTexto);
+        msgIa.setMeta("Nexus IA • " + modeloUsado);
+        msgIa.setCriadaEm(agora.plusNanos(1000));
+        iaMensagemRepo.save(msgIa);
+
+        conversa.setAtualizadaEm(agora);
+        conversa = iaConversaRepo.save(conversa);
+
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("modo", modo);
-        out.put("modelo", res.get("modelo"));
-        out.put("resposta", res.get("texto"));
+        out.put("modelo", modeloUsado);
+        out.put("resposta", respostaTexto);
+        out.put("conversaId", conversa.getId());
+        out.put("conversa", conversa);
         return out;
     }
 

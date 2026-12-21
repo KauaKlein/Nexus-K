@@ -22,7 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/styles.css?v=55" />
+  <link rel="stylesheet" href="/styles.css?v=56" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -793,67 +793,70 @@
               <p class="financas-subtitle">Assistente conectado aos seus investimentos, assinaturas, jogos, notas e notícias ao vivo</p>
             </div>
             <div class="financas-actions">
-              <button id="btn-ia-limpar" class="btn-mini" type="button">Limpar conversa</button>
+              <button id="btn-ia-toggle-sidebar" class="btn-mini" type="button" title="Mostrar ou ocultar conversas">☰ Conversas</button>
+              <button id="btn-ia-limpar" class="btn-mini" type="button">+ Nova conversa</button>
             </div>
           </div>
 
-          <div class="ia-presets-grid">
-            <button class="ia-preset-card" data-ia-modo="RESUMO_NOTICIAS" type="button">
-              <span class="ia-preset-ico">📰</span>
-              <div>
-                <strong>Resumo de Notícias</strong>
-                <span>Resumo diário de Mercado e Games</span>
+          <div id="ia-workspace" class="ia-workspace">
+            <aside id="ia-sidebar" class="ia-sidebar" aria-label="Histórico de conversas">
+              <div class="ia-sidebar-top">
+                <button id="btn-ia-nova" class="ia-new-conv-btn" type="button">
+                  <span class="ia-new-plus">+</span>
+                  <span>Nova conversa</span>
+                </button>
+                <div class="ia-sidebar-search-wrap">
+                  <input id="ia-sidebar-search" class="ia-sidebar-search" type="search" placeholder="Buscar conversas..." autocomplete="off" />
+                </div>
               </div>
-            </button>
-            <button class="ia-preset-card" data-ia-modo="FINANCEIRO" type="button">
-              <span class="ia-preset-ico">📈</span>
-              <div>
-                <strong>Assistente Financeiro</strong>
-                <span>Análise e projeção da carteira</span>
-              </div>
-            </button>
-            <button class="ia-preset-card" data-ia-modo="PESQUISA" type="button">
-              <span class="ia-preset-ico">🔍</span>
-              <div>
-                <strong>Pesquisa Inteligente</strong>
-                <span>Busca em jogos, notas e finanças</span>
-              </div>
-            </button>
-            <button class="ia-preset-card" data-ia-modo="GASTOS" type="button">
-              <span class="ia-preset-ico">💳</span>
-              <div>
-                <strong>Análise de Gastos</strong>
-                <span>Assinaturas recorrentes e despesas</span>
-              </div>
-            </button>
-            <button class="ia-preset-card" data-ia-modo="JOGOS" type="button">
-              <span class="ia-preset-ico">🎮</span>
-              <div>
-                <strong>Assistente de Jogos</strong>
-                <span>Recomendações pelo seu histórico</span>
-              </div>
-            </button>
-            <button class="ia-preset-card" data-ia-modo="SEMANAL" type="button">
-              <span class="ia-preset-ico">📊</span>
-              <div>
-                <strong>Resumo Semanal</strong>
-                <span>Relatório completo do seu Nexus K</span>
-              </div>
-            </button>
-          </div>
 
-          <div class="ia-chat-shell">
-            <div id="ia-chat-log" class="ia-chat-log">
-              <div class="ia-welcome-empty">
-                <div class="ia-welcome-badge">✦ NEXUS IA</div>
-                <h3>Como posso te ajudar hoje?</h3>
-                <p>Clique em um dos atalhos acima ou faça qualquer pergunta abaixo — por exemplo: <em>"Quanto minha carteira rende até 2028 aportando R$ 1.750/mês?"</em> ou <em>"Quais jogos eu tenho abaixo de R$ 50?"</em></p>
+              <div id="ia-conversas-scroll" class="ia-conversas-scroll">
+                <div id="ia-sec-favoritas" class="ia-conv-section hidden">
+                  <div class="ia-conv-section-head">
+                    <span>Favoritas</span>
+                  </div>
+                  <div id="ia-lista-favoritas" class="ia-conv-list"></div>
+                </div>
+
+                <div id="ia-sec-recentes" class="ia-conv-section">
+                  <div class="ia-conv-section-head">
+                    <span>Conversas</span>
+                    <button id="btn-ia-nova-mini" class="ia-sec-add-btn" type="button" title="Nova conversa">+</button>
+                  </div>
+                  <div id="ia-lista-recentes" class="ia-conv-list">
+                    <div class="ia-conv-empty">Nenhuma conversa salva ainda.</div>
+                  </div>
+                </div>
               </div>
+            </aside>
+
+            <div class="ia-chat-shell">
+              <div id="ia-chat-header" class="ia-chat-header">
+                <div class="ia-chat-header-left">
+                  <span class="ia-chat-header-dot" aria-hidden="true">✦</span>
+                  <div id="ia-active-title-wrap" class="ia-active-title-wrap">
+                    <button id="ia-active-title-btn" class="ia-active-title-btn" type="button" title="Clique para renomear a conversa">Nova conversa</button>
+                  </div>
+                </div>
+                <div id="ia-chat-header-actions" class="ia-chat-header-actions hidden">
+                  <button id="btn-ia-header-fav" class="ia-hdr-icon-btn" type="button" title="Favoritar conversa">☆</button>
+                  <button id="btn-ia-header-rename" class="ia-hdr-icon-btn" type="button" title="Renomear conversa">✎</button>
+                  <button id="btn-ia-header-delete" class="ia-hdr-icon-btn danger" type="button" title="Excluir conversa">🗑</button>
+                </div>
+              </div>
+
+              <div id="ia-chat-log" class="ia-chat-log">
+                <div class="ia-welcome-empty">
+                  <div class="ia-welcome-badge">✦ NEXUS IA</div>
+                  <h3>Como posso te ajudar hoje?</h3>
+                  <p>Faça qualquer pergunta abaixo — por exemplo: <em>"Quanto minha carteira rende até 2028 aportando R$ 1.750/mês?"</em> ou <em>"Quais jogos eu tenho abaixo de R$ 50?"</em></p>
+                </div>
+              </div>
+              <form id="form-ia-prompt" class="ia-prompt-bar">
+                <input id="ia-prompt-input" class="field-input" type="text" placeholder="Pergunte sobre sua carteira, gastos, jogos, notas ou notícias..." autocomplete="off" />
+                <button id="btn-ia-enviar" class="btn-modal-primary" type="submit">Enviar</button>
+              </form>
             </div>
-            <form id="form-ia-prompt" class="ia-prompt-bar">
-              <input id="ia-prompt-input" class="field-input" type="text" placeholder="Pergunte sobre sua carteira, gastos, jogos, notas ou notícias..." autocomplete="off" />
-              <button id="btn-ia-enviar" class="btn-modal-primary" type="submit">Enviar</button>
-            </form>
           </div>
         </section>
       </main>
@@ -1585,6 +1588,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=53" defer></script>
+  <script src="/app.js?v=54" defer></script>
 </body>
 </html>

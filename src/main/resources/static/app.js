@@ -585,6 +585,10 @@ function aplicarNavegacao(nav) {
       tabFreshness.admin = agora;
       carregarAdminUsuarios();
     }
+  } else if (destino === "ia") {
+    if (typeof carregarConversasIa === "function") {
+      carregarConversasIa();
+    }
   }
 }
 
@@ -4799,17 +4803,410 @@ if (notaEls.buscaInput) {
   });
 }
 
-// ================= NEXUS IA (/api/ia/perguntar) =================
+// ================= NEXUS IA (/api/ia/perguntar + HISTÓRICO DE CONVERSAS) =================
 const btnTopbarIa = document.getElementById("btn-topbar-ia");
+const iaWorkspace = document.getElementById("ia-workspace");
+const btnIaToggleSidebar = document.getElementById("btn-ia-toggle-sidebar");
+const iaSidebarSearch = document.getElementById("ia-sidebar-search");
+const iaSecFavoritas = document.getElementById("ia-sec-favoritas");
+const iaListaFavoritas = document.getElementById("ia-lista-favoritas");
+const iaListaRecentes = document.getElementById("ia-lista-recentes");
+const btnIaNova = document.getElementById("btn-ia-nova");
+const btnIaNovaMini = document.getElementById("btn-ia-nova-mini");
+const btnIaLimpar = document.getElementById("btn-ia-limpar");
+const iaActiveTitleWrap = document.getElementById("ia-active-title-wrap");
+const iaActiveTitleBtn = document.getElementById("ia-active-title-btn");
+const iaChatHeaderActions = document.getElementById("ia-chat-header-actions");
+const btnIaHeaderFav = document.getElementById("btn-ia-header-fav");
+const btnIaHeaderRename = document.getElementById("btn-ia-header-rename");
+const btnIaHeaderDelete = document.getElementById("btn-ia-header-delete");
 const iaChatLog = document.getElementById("ia-chat-log");
 const formIaPrompt = document.getElementById("form-ia-prompt");
 const iaPromptInput = document.getElementById("ia-prompt-input");
 const btnIaEnviar = document.getElementById("btn-ia-enviar");
-const btnIaLimpar = document.getElementById("btn-ia-limpar");
+
 let iaCarregando = false;
+let iaConversas = [];
+let iaConversaAtivaId = null;
+let iaEditandoConversaId = null;
+let iaBuscaConversa = "";
 
 if (btnTopbarIa) {
   btnTopbarIa.addEventListener("click", () => aplicarNavegacao("ia"));
+}
+
+if (btnIaToggleSidebar && iaWorkspace) {
+  btnIaToggleSidebar.addEventListener("click", () => {
+    iaWorkspace.classList.toggle("sidebar-collapsed");
+  });
+}
+
+function formatarTempoRelativoIa(isoStr) {
+  if (!isoStr) return "";
+  const dt = new Date(isoStr);
+  if (Number.isNaN(dt.getTime())) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+  if (diffSec < 60) return "agora";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 24) return `${diffH}h`;
+  const diffD = Math.floor(diffH / 24);
+  if (diffD < 30) return `${diffD}d`;
+  const diffMo = Math.floor(diffD / 30);
+  if (diffMo < 12) return `${diffMo}mês`;
+  return `${Math.floor(diffMo / 12)}a`;
+}
+
+function obterConversaAtivaIa() {
+  return iaConversas.find((c) => Number(c.id) === Number(iaConversaAtivaId)) || null;
+}
+
+function atualizarHeaderConversaIa() {
+  const ativa = obterConversaAtivaIa();
+  if (iaActiveTitleWrap) {
+    iaActiveTitleWrap.innerHTML = "";
+    const btn = document.createElement("button");
+    btn.id = "ia-active-title-btn";
+    btn.className = "ia-active-title-btn";
+    btn.type = "button";
+    btn.textContent = ativa ? ativa.titulo : "Nova conversa";
+    btn.title = ativa ? "Clique para renomear a conversa" : "Envie uma mensagem para iniciar";
+    if (ativa) {
+      btn.addEventListener("click", () => iniciarRenomearHeaderIa());
+    }
+    iaActiveTitleWrap.appendChild(btn);
+  }
+  if (iaChatHeaderActions) {
+    iaChatHeaderActions.classList.toggle("hidden", !ativa);
+  }
+  if (btnIaHeaderFav && ativa) {
+    const isFav = Boolean(ativa.favorita);
+    btnIaHeaderFav.textContent = isFav ? "★" : "☆";
+    btnIaHeaderFav.classList.toggle("fav-on", isFav);
+    btnIaHeaderFav.title = isFav ? "Remover dos favoritos" : "Favoritar conversa";
+  }
+}
+
+function renderizarWelcomeIa() {
+  if (!iaChatLog) return;
+  iaChatLog.innerHTML = `
+    <div class="ia-welcome-empty">
+      <div class="ia-welcome-badge">✦ NEXUS IA</div>
+      <h3>Como posso te ajudar hoje?</h3>
+      <p>Faça qualquer pergunta abaixo — por exemplo: <em>"Quanto minha carteira rende até 2028 aportando R$ 1.750/mês?"</em> ou <em>"Quais jogos eu tenho abaixo de R$ 50?"</em></p>
+    </div>
+  `;
+}
+
+function iniciarNovaConversaIa() {
+  iaConversaAtivaId = null;
+  iaEditandoConversaId = null;
+  renderizarWelcomeIa();
+  atualizarHeaderConversaIa();
+  renderizarListaConversasIa();
+  if (iaPromptInput) iaPromptInput.focus();
+}
+
+function criarItemConversaEl(conv) {
+  const isAtiva = Number(conv.id) === Number(iaConversaAtivaId);
+  const isEditando = Number(conv.id) === Number(iaEditandoConversaId);
+  const isFav = Boolean(conv.favorita);
+
+  const row = document.createElement("div");
+  row.className = `ia-conv-item${isAtiva ? " active" : ""}`;
+  row.dataset.convId = String(conv.id);
+
+  if (isEditando) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "ia-conv-rename-input";
+    input.value = conv.titulo || "";
+    input.maxLength = 160;
+    let finalizado = false;
+    const salvar = async () => {
+      if (finalizado) return;
+      finalizado = true;
+      const novo = input.value.trim();
+      iaEditandoConversaId = null;
+      if (novo && novo !== conv.titulo) {
+        await salvarRenomearConversaIa(conv.id, novo);
+      } else {
+        renderizarListaConversasIa();
+      }
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        salvar();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        finalizado = true;
+        iaEditandoConversaId = null;
+        renderizarListaConversasIa();
+      }
+    });
+    input.addEventListener("blur", salvar);
+    input.addEventListener("click", (e) => e.stopPropagation());
+    row.appendChild(input);
+    requestAnimationFrame(() => {
+      input.focus();
+      input.select();
+    });
+    return row;
+  }
+
+  const main = document.createElement("div");
+  main.className = "ia-conv-item-main";
+  if (isFav) {
+    const star = document.createElement("span");
+    star.className = "ia-conv-star-badge";
+    star.textContent = "★";
+    main.appendChild(star);
+  }
+  const titleSpan = document.createElement("span");
+  titleSpan.className = "ia-conv-title";
+  titleSpan.textContent = conv.titulo || "Conversa sem título";
+  titleSpan.title = conv.titulo || "";
+  main.appendChild(titleSpan);
+
+  const timeSpan = document.createElement("span");
+  timeSpan.className = "ia-conv-time";
+  timeSpan.textContent = formatarTempoRelativoIa(conv.atualizadaEm || conv.criadaEm);
+
+  const actions = document.createElement("div");
+  actions.className = "ia-conv-actions";
+
+  const btnFav = document.createElement("button");
+  btnFav.type = "button";
+  btnFav.className = `ia-conv-act-btn${isFav ? " fav-on" : ""}`;
+  btnFav.textContent = isFav ? "★" : "☆";
+  btnFav.title = isFav ? "Remover dos favoritos" : "Favoritar conversa";
+  btnFav.addEventListener("click", (e) => {
+    e.stopPropagation();
+    alternarFavoritaConversaIa(conv.id);
+  });
+
+  const btnRename = document.createElement("button");
+  btnRename.type = "button";
+  btnRename.className = "ia-conv-act-btn";
+  btnRename.textContent = "✎";
+  btnRename.title = "Editar nome da conversa";
+  btnRename.addEventListener("click", (e) => {
+    e.stopPropagation();
+    iaEditandoConversaId = conv.id;
+    renderizarListaConversasIa();
+  });
+
+  const btnDel = document.createElement("button");
+  btnDel.type = "button";
+  btnDel.className = "ia-conv-act-btn danger";
+  btnDel.textContent = "🗑";
+  btnDel.title = "Excluir conversa";
+  btnDel.addEventListener("click", (e) => {
+    e.stopPropagation();
+    excluirConversaIa(conv.id);
+  });
+
+  actions.append(btnFav, btnRename, btnDel);
+  row.append(main, timeSpan, actions);
+
+  row.addEventListener("click", () => {
+    abrirConversaIa(conv.id);
+  });
+  row.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    iaEditandoConversaId = conv.id;
+    renderizarListaConversasIa();
+  });
+
+  return row;
+}
+
+function renderizarListaConversasIa() {
+  if (!iaListaRecentes || !iaListaFavoritas || !iaSecFavoritas) return;
+  const termo = iaBuscaConversa.trim().toLowerCase();
+  const filtradas = termo
+    ? iaConversas.filter((c) => String(c.titulo || "").toLowerCase().includes(termo))
+    : iaConversas;
+
+  const favoritas = filtradas.filter((c) => Boolean(c.favorita));
+  const recentes = filtradas.filter((c) => !c.favorita);
+
+  iaListaFavoritas.innerHTML = "";
+  if (favoritas.length > 0) {
+    iaSecFavoritas.classList.remove("hidden");
+    favoritas.forEach((c) => iaListaFavoritas.appendChild(criarItemConversaEl(c)));
+  } else {
+    iaSecFavoritas.classList.add("hidden");
+  }
+
+  iaListaRecentes.innerHTML = "";
+  if (recentes.length > 0) {
+    recentes.forEach((c) => iaListaRecentes.appendChild(criarItemConversaEl(c)));
+  } else {
+    const empty = document.createElement("div");
+    empty.className = "ia-conv-empty";
+    empty.textContent = termo
+      ? "Nenhuma conversa encontrada."
+      : favoritas.length > 0
+      ? "Outras conversas aparecerão aqui."
+      : "Nenhuma conversa salva ainda.";
+    iaListaRecentes.appendChild(empty);
+  }
+}
+
+async function carregarConversasIa() {
+  try {
+    const lista = await apiRequest("/api/ia/conversas");
+    iaConversas = Array.isArray(lista) ? lista : [];
+    renderizarListaConversasIa();
+    atualizarHeaderConversaIa();
+  } catch (err) {
+    // silencioso se usuário ainda não estiver autenticado
+  }
+}
+
+async function abrirConversaIa(conversaId) {
+  if (!conversaId) return;
+  iaConversaAtivaId = Number(conversaId);
+  iaEditandoConversaId = null;
+  renderizarListaConversasIa();
+  atualizarHeaderConversaIa();
+
+  if (iaChatLog) {
+    iaChatLog.innerHTML = `<div class="ia-conv-empty" style="margin:auto;">Carregando conversa...</div>`;
+  }
+
+  try {
+    const data = await apiRequest(`/api/ia/conversas/${conversaId}/mensagens`);
+    if (Number(iaConversaAtivaId) !== Number(conversaId)) return;
+    if (data && data.conversa) {
+      upsertConversaLocalIa(data.conversa);
+    }
+    const msgs = Array.isArray(data && data.mensagens) ? data.mensagens : [];
+    if (!iaChatLog) return;
+    iaChatLog.innerHTML = "";
+    if (msgs.length === 0) {
+      renderizarWelcomeIa();
+    } else {
+      msgs.forEach((m) => {
+        const html = m.role === "assistant"
+          ? formatarMarkdownSeguroIa(m.conteudo)
+          : escapeHtml(m.conteudo);
+        adicionarBolhaIa(m.role === "user" ? "user" : "assistant", html, m.meta || "");
+      });
+    }
+    atualizarHeaderConversaIa();
+  } catch (err) {
+    showToast(err.message || "Não foi possível carregar a conversa.", "error");
+    renderizarWelcomeIa();
+  }
+}
+
+function upsertConversaLocalIa(conv) {
+  if (!conv || conv.id == null) return;
+  const idx = iaConversas.findIndex((c) => Number(c.id) === Number(conv.id));
+  if (idx >= 0) {
+    iaConversas[idx] = conv;
+  } else {
+    iaConversas.unshift(conv);
+  }
+  iaConversas.sort((a, b) => {
+    const favDiff = (b.favorita ? 1 : 0) - (a.favorita ? 1 : 0);
+    if (favDiff !== 0) return favDiff;
+    return new Date(b.atualizadaEm || b.criadaEm || 0) - new Date(a.atualizadaEm || a.criadaEm || 0);
+  });
+}
+
+async function salvarRenomearConversaIa(conversaId, novoTitulo) {
+  try {
+    const atualizada = await apiRequest(`/api/ia/conversas/${conversaId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ titulo: novoTitulo }),
+    });
+    upsertConversaLocalIa(atualizada);
+    renderizarListaConversasIa();
+    atualizarHeaderConversaIa();
+    showToast("Nome da conversa atualizado!", "success");
+  } catch (err) {
+    showToast(err.message || "Não foi possível renomear a conversa.", "error");
+    renderizarListaConversasIa();
+    atualizarHeaderConversaIa();
+  }
+}
+
+async function alternarFavoritaConversaIa(conversaId) {
+  const conv = iaConversas.find((c) => Number(c.id) === Number(conversaId));
+  if (!conv) return;
+  const novoEstado = !Boolean(conv.favorita);
+  try {
+    const atualizada = await apiRequest(`/api/ia/conversas/${conversaId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ favorita: novoEstado }),
+    });
+    upsertConversaLocalIa(atualizada);
+    renderizarListaConversasIa();
+    atualizarHeaderConversaIa();
+    showToast(novoEstado ? "Conversa favoritada!" : "Removida das favoritas.", "info");
+  } catch (err) {
+    showToast(err.message || "Erro ao atualizar favorita.", "error");
+  }
+}
+
+async function excluirConversaIa(conversaId) {
+  const conv = iaConversas.find((c) => Number(c.id) === Number(conversaId));
+  const nome = conv ? conv.titulo : "esta conversa";
+  if (!window.confirm(`Excluir "${nome}" e todo o histórico dela?`)) return;
+  try {
+    await apiRequest(`/api/ia/conversas/${conversaId}`, { method: "DELETE" });
+    iaConversas = iaConversas.filter((c) => Number(c.id) !== Number(conversaId));
+    if (Number(iaConversaAtivaId) === Number(conversaId)) {
+      iniciarNovaConversaIa();
+    } else {
+      renderizarListaConversasIa();
+      atualizarHeaderConversaIa();
+    }
+    showToast("Conversa excluída.", "info");
+  } catch (err) {
+    showToast(err.message || "Erro ao excluir conversa.", "error");
+  }
+}
+
+function iniciarRenomearHeaderIa() {
+  const ativa = obterConversaAtivaIa();
+  if (!ativa || !iaActiveTitleWrap) return;
+  iaActiveTitleWrap.innerHTML = "";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "ia-active-title-input";
+  input.value = ativa.titulo || "";
+  input.maxLength = 160;
+  let finalizado = false;
+  const salvar = async () => {
+    if (finalizado) return;
+    finalizado = true;
+    const novo = input.value.trim();
+    if (novo && novo !== ativa.titulo) {
+      await salvarRenomearConversaIa(ativa.id, novo);
+    } else {
+      atualizarHeaderConversaIa();
+    }
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      salvar();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      finalizado = true;
+      atualizarHeaderConversaIa();
+    }
+  });
+  input.addEventListener("blur", salvar);
+  iaActiveTitleWrap.appendChild(input);
+  input.focus();
+  input.select();
 }
 
 function formatarMarkdownSeguroIa(raw) {
@@ -4864,7 +5261,11 @@ async function enviarPerguntaIa(modo, textoUsuario, rotuloCard = "") {
   try {
     const res = await apiRequest("/api/ia/perguntar", {
       method: "POST",
-      body: JSON.stringify({ modo, pergunta: textoUsuario }),
+      body: JSON.stringify({
+        modo,
+        pergunta: textoUsuario,
+        conversaId: iaConversaAtivaId,
+      }),
     });
     if (loadingEl) loadingEl.remove();
     adicionarBolhaIa(
@@ -4872,6 +5273,15 @@ async function enviarPerguntaIa(modo, textoUsuario, rotuloCard = "") {
       formatarMarkdownSeguroIa(res && res.resposta ? res.resposta : "Sem resposta."),
       `Nexus IA • ${res && res.modelo ? res.modelo : "Gemini"}`
     );
+    if (res && res.conversa) {
+      iaConversaAtivaId = Number(res.conversa.id);
+      upsertConversaLocalIa(res.conversa);
+      renderizarListaConversasIa();
+      atualizarHeaderConversaIa();
+    } else if (res && res.conversaId) {
+      iaConversaAtivaId = Number(res.conversaId);
+      carregarConversasIa();
+    }
   } catch (err) {
     if (loadingEl) loadingEl.remove();
     adicionarBolhaIa("assistant", escapeHtml(`Não consegui responder agora: ${err.message}`), "Erro");
@@ -4880,22 +5290,6 @@ async function enviarPerguntaIa(modo, textoUsuario, rotuloCard = "") {
     if (btnIaEnviar) btnIaEnviar.disabled = false;
   }
 }
-
-document.querySelectorAll(".ia-preset-card").forEach((card) => {
-  card.addEventListener("click", () => {
-    const modo = card.dataset.iaModo || "LIVRE";
-    const titulo = card.querySelector("strong") ? card.querySelector("strong").textContent : modo;
-    if (modo === "PESQUISA" && iaPromptInput && !iaPromptInput.value.trim()) {
-      iaPromptInput.focus();
-      iaPromptInput.placeholder = "Ex: Quanto paguei no Uncharted 4? Quais jogos de PS5 não zerei?";
-      showToast("Digite o que deseja pesquisar no campo abaixo!", "info");
-      return;
-    }
-    const q = iaPromptInput ? iaPromptInput.value.trim() : "";
-    if (iaPromptInput) iaPromptInput.value = "";
-    enviarPerguntaIa(modo, q, titulo);
-  });
-});
 
 if (formIaPrompt) {
   formIaPrompt.addEventListener("submit", (e) => {
@@ -4907,15 +5301,38 @@ if (formIaPrompt) {
   });
 }
 
-if (btnIaLimpar && iaChatLog) {
-  btnIaLimpar.addEventListener("click", () => {
-    iaChatLog.innerHTML = `
-      <div class="ia-welcome-empty">
-        <div class="ia-welcome-badge">✦ NEXUS IA</div>
-        <h3>Como posso te ajudar hoje?</h3>
-        <p>Clique em um dos atalhos acima ou faça qualquer pergunta abaixo sobre sua carteira, gastos, jogos, notas ou notícias.</p>
-      </div>
-    `;
+if (btnIaNova) btnIaNova.addEventListener("click", iniciarNovaConversaIa);
+if (btnIaNovaMini) btnIaNovaMini.addEventListener("click", iniciarNovaConversaIa);
+if (btnIaLimpar) btnIaLimpar.addEventListener("click", iniciarNovaConversaIa);
+
+if (iaSidebarSearch) {
+  iaSidebarSearch.addEventListener("input", () => {
+    iaBuscaConversa = iaSidebarSearch.value || "";
+    renderizarListaConversasIa();
+  });
+}
+
+if (btnIaHeaderFav) {
+  btnIaHeaderFav.addEventListener("click", () => {
+    if (iaConversaAtivaId) alternarFavoritaConversaIa(iaConversaAtivaId);
+  });
+}
+
+if (btnIaHeaderRename) {
+  btnIaHeaderRename.addEventListener("click", () => {
+    if (iaConversaAtivaId) iniciarRenomearHeaderIa();
+  });
+}
+
+if (btnIaHeaderDelete) {
+  btnIaHeaderDelete.addEventListener("click", () => {
+    if (iaConversaAtivaId) excluirConversaIa(iaConversaAtivaId);
+  });
+}
+
+if (iaActiveTitleBtn) {
+  iaActiveTitleBtn.addEventListener("click", () => {
+    if (iaConversaAtivaId) iniciarRenomearHeaderIa();
   });
 }
 
